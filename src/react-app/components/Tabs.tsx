@@ -14,10 +14,12 @@ export interface TabsProps<K extends string> {
 	/** Contenido del panel activo; si se omite, las pestañas solo filtran (tabla de usuarios). */
 	children?: ReactNode;
 	idPrefix?: string;
+	/** "brand": pestaña activa en guinda (prototipo 02-mis-citas). */
+	tone?: "neutral" | "brand";
 }
 
 /** Pestañas con el patrón ARIA (flechas, Inicio y Fin; activación automática). */
-export function Tabs<K extends string>({ label, items, value, onChange, children, idPrefix }: TabsProps<K>) {
+export function Tabs<K extends string>({ label, items, value, onChange, children, idPrefix, tone = "neutral" }: TabsProps<K>) {
 	const autoId = useId();
 	const prefix = idPrefix ?? autoId;
 	const refs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -58,7 +60,8 @@ export function Tabs<K extends string>({ label, items, value, onChange, children
 							onKeyDown={(event) => onKeyDown(event, index)}
 							className={cn(
 								"rounded-md px-3 py-1.5 text-sm font-semibold",
-								selected ? "bg-superficie text-texto shadow-card" : "text-texto-secundario hover:text-texto",
+								!selected && "text-texto-secundario hover:text-texto",
+								selected && (tone === "brand" ? "bg-guinda-700 text-blanco shadow-card" : "bg-superficie text-texto shadow-card"),
 							)}
 						>
 							{item.label}

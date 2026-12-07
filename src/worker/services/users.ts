@@ -22,6 +22,8 @@ import { OutboxEmailSender } from "../email/outbox-email-sender";
 import { activationEmail, resetEmail } from "../email/templates";
 import { AppError } from "../errors";
 import { buildEventStatement, describeEvent, eventLabel, parseDetail, type EventType } from "./audit";
+import { runWithAffected } from "./affected";
+import type { Statement as SqlStatement } from "./db-utils";
 import { buildLink } from "./links";
 import { revokeAllStatement } from "./sessions";
 
@@ -275,6 +277,13 @@ async function runUnique<T>(work: () => Promise<T>): Promise<T> {
 
 type Statement = BatchItem<"sqlite">;
 
+/** Las consultas del constructor de Drizzle saben compilarse (`toSQL`), aunque su tipo de batch no lo declare. */
+const compilable = (statements: Statement[]) => statements as unknown as SqlStatement[];
+
+/** Condición de la guarda: el usuario no cambió desde que se leyó. */
+const sameUserVersion = (id: string, version: number) =>
+	sql`EXISTS (SELECT 1 FROM usuario WHERE id = ${id} AND version = ${version})`;
+
 async function runAll(db: Db, statements: Statement[]) {
 	const [first, ...rest] = statements;
 	return db.batch([first!, ...rest]);
@@ -361,7 +370,7 @@ export async function updateUser(
 
 	// Solo los campos que cambian.
 	const changed = (Object.keys(input) as (keyof UpdateUserInput)[]).filter(
-		(key) => key !== "version" && input[key] !== undefined && input[key] !== current[key as keyof UserDetail],
+		(key) => key !== "version" && key !== "confirmedAppointmentIds" && input[key] !== undefined && input[key] !== current[key as keyof UserDetail],
 	);
 	if (changed.length === 0) return current;
 
@@ -416,6 +425,27 @@ export async function updateUser(
 		statements.push(db.update(administrador).set({ position: input.position }).where(eq(administrador.usuarioId, id)));
 	statements.push(buildEventStatement(db, "USER_UPDATED", { target: id, actor: actorId, detail: { fields: changed }, at: now }));
 
+	if (current.role === "doctor" && changed.includes("specialtyId")) {
+		// FR-012: sus programaciones se dan de baja y sus bloques futuros dejan de ofrecerse.
+		await runUnique(() =>
+			runWithAffected(db, {
+				condition: sql`c.medico_id = ${id}`,
+				confirmedAppointmentIds: input.confirmedAppointmentIds,
+				reason: "El médico cambió de especialidad.",
+				actorId,
+				now,
+				unchanged: sameUserVersion(id, input.version),
+				onChanged: () => new AppError("VERSION_CONFLICT"),
+				statements: [
+					...compilable(statements),
+					sql`UPDATE horario_atencion SET deactivated_at = ${now}, version = version + 1, updated_at = ${now}
+						WHERE medico_id = ${id} AND deactivated_at IS NULL`,
+					sql`UPDATE bloque_horario SET retired_at = ${now} WHERE medico_id = ${id} AND retired_at IS NULL AND starts_at > ${now}`,
+				],
+			}),
+		);
+		return getUserDetail(db, id);
+	}
 	const results = await runUnique(() => runAll(db, statements));
 	if ((results[0] as unknown[]).length === 0) throw new AppError("VERSION_CONFLICT");
 	return getUserDetail(db, id);
@@ -466,6 +496,19 @@ export async function changeUserStatus(
 			at: now,
 		}),
 	);
+	if (current.role === "doctor" && input.status !== "active") {
+		await runWithAffected(db, {
+			condition: sql`c.medico_id = ${userId}`,
+			confirmedAppointmentIds: input.confirmedAppointmentIds,
+			reason,
+			actorId,
+			now,
+			unchanged: sameUserVersion(userId, input.version),
+			onChanged: () => new AppError("VERSION_CONFLICT"),
+			statements: compilable(statements),
+		});
+		return getUserDetail(db, userId);
+	}
 	const results = await runAll(db, statements);
 	if ((results[0] as unknown[]).length === 0) throw new AppError("VERSION_CONFLICT");
 	return getUserDetail(db, userId);

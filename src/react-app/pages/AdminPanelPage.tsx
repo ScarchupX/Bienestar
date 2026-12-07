@@ -3,17 +3,19 @@ import { ShieldCheck } from "lucide-react";
 import { useEffect } from "react";
 import { useLocation } from "react-router";
 import { OutboxSection } from "./admin/OutboxSection";
+import { SchedulesSection } from "./admin/SchedulesSection";
 import { UsersSection } from "./admin/UsersSection";
 
 const SECTIONS = [
 	{ id: "usuarios", label: "Gestión de Usuarios, Roles y Permisos" },
+	{ id: "horarios", label: "Gestión de Horarios de Atención" },
 	{ id: "correo-simulado", label: "Bandeja de correo simulada" },
 ];
 
 export function AdminPanelPage() {
 	const { hash } = useLocation();
 
-	// Enlace directo a cada sección (#usuarios, #correo-simulado).
+	// Enlace directo a cada sección (#usuarios, #horarios, #correo-simulado).
 	useEffect(() => {
 		if (!hash) return;
 		document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView();
@@ -46,6 +48,7 @@ export function AdminPanelPage() {
 				</nav>
 			</header>
 			<UsersSection />
+			<SchedulesSection />
 			<OutboxSection />
 		</div>
 	);

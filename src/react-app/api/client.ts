@@ -1,4 +1,5 @@
 /** Cliente HTTP de la SPA: JSON, cookie de sesión del mismo origen y errores tipados (contracts/README.md). */
+import type { AffectedAppointment, ConflictAppointment } from "@shared/appointments";
 import { ERRORS, type ApiErrorBody, type ErrorCode } from "@shared/errors";
 
 export const API_BASE = "/api/v1";
@@ -8,6 +9,8 @@ export class ApiError extends Error {
 	readonly code: ErrorCode;
 	readonly fields: Record<string, string>;
 	readonly retryAfterSeconds: number | undefined;
+	readonly appointment: ConflictAppointment | undefined;
+	readonly affected: AffectedAppointment[] | undefined;
 
 	constructor(status: number, body: Partial<ApiErrorBody["error"]>) {
 		const code = body.code ?? (status >= 500 ? "INTERNAL_ERROR" : "VALIDATION_ERROR");
@@ -17,6 +20,8 @@ export class ApiError extends Error {
 		this.code = code;
 		this.fields = body.fields ?? {};
 		this.retryAfterSeconds = body.retryAfterSeconds;
+		this.appointment = body.appointment;
+		this.affected = body.affected;
 	}
 }
 

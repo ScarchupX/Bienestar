@@ -8,6 +8,20 @@
       "when": 1796618088390,
       "tag": "0000_initial",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796676066388,
+      "tag": "0002_schedules_appointments",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796676068141,
+      "tag": "0003_appointment_constraints",
+      "breakpoints": true
     }
   ]
 }

@@ -11,3 +11,4 @@ specs/
 .specify/
 .claude/
 docs/
+seed/seed-schedule.sql

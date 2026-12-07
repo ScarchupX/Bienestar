@@ -1,0 +1,260 @@
+openapi: 3.1.0
+info:
+  title: Bienestar UNSCH — Horarios de atención (CU-15)
+  version: 1.0.0
+  description: |
+    Plantillas semanales, agenda y cierres (RF21; FR-001 a FR-007, FR-012). Solo rol admin.
+    Fechas civiles (YYYY-MM-DD) y horas (HH:MM) son de Lima; los instantes (…At) son ms UTC.
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+paths:
+  /admin/schedule-catalogs:
+    get:
+      operationId: getScheduleCatalogs
+      summary: Médicos activos (y no activos con plantillas vigentes) y lista de consultorios
+      responses:
+        '200':
+          description: Catálogos.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [doctors, rooms]
+                properties:
+                  doctors:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, fullName, specialty, active]
+                      properties:
+                        id: { type: string }
+                        fullName: { type: string }
+                        active: { type: boolean, description: 'false = solo consultar y dar de baja sus plantillas.' }
+                        specialty: { $ref: './availability.openapi.yaml#/components/schemas/Specialty' }
+                  rooms:
+                    type: array
+                    items: { $ref: '#/components/schemas/Room' }
+        '401': { $ref: '../../001-base-access-user-admin/contracts/common.openapi.yaml#/components/responses/Unauthenticated' }
+        '403': { $ref: '../../001-base-access-user-admin/contracts/common.openapi.yaml#/components/responses/Forbidden' }
+
+  /admin/schedules:
+    get:
+      operationId: listSchedules
+      summary: Plantillas vigentes de un médico
+      parameters:
+        - { name: doctorId, in: query, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Plantillas.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Schedule' } }
+    post:
+      operationId: createSchedule
+      summary: Crear plantilla y generar las próximas 4 semanas
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ScheduleInput' }
+      responses:
+        '201':
+          description: Creada.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [schedule, generatedBlocks]
+                properties:
+                  schedule: { $ref: '#/components/schemas/Schedule' }
+                  generatedBlocks: { type: integer }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/schedules/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    patch:
+      operationId: updateSchedule
+      summary: Modificar plantilla (solo afecta bloques futuros)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: '#/components/schemas/ScheduleInput' }
+                - { $ref: '#/components/schemas/Confirmation' }
+                - type: object
+                  required: [version]
+                  properties:
+                    version: { type: integer }
+      responses:
+        '200': { description: Actualizada. }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/schedules/{id}/deactivate:
+    post:
+      operationId: deactivateSchedule
+      summary: Dar de baja una plantilla
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: '#/components/schemas/Confirmation' }
+                - type: object
+                  required: [version]
+                  properties:
+                    version: { type: integer }
+      responses:
+        '204': { description: Dada de baja. }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/agenda:
+    get:
+      operationId: getAgenda
+      summary: Semana de un médico con el estado de cada bloque y quién lo ocupa
+      parameters:
+        - { name: doctorId, in: query, required: true, schema: { type: string } }
+        - { name: weekStart, in: query, required: true, description: Lunes., schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Agenda.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [blocks]
+                properties:
+                  blocks:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, startsAt, state]
+                      properties:
+                        id: { type: string }
+                        startsAt: { type: integer }
+                        state: { type: string, enum: [available, occupied, unavailable] }
+                        closureReason: { type: [string, 'null'] }
+                        appointment:
+                          oneOf:
+                            - { $ref: '#/components/schemas/AffectedAppointment' }
+                            - { type: 'null' }
+
+  /admin/closures:
+    get:
+      operationId: listClosures
+      summary: Cierres vigentes y futuros
+      responses:
+        '200': { description: Lista de cierres. }
+    post:
+      operationId: createClosure
+      summary: Cerrar un rango de un médico o una fecha para todos (feriado)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: '#/components/schemas/Confirmation' }
+                - type: object
+                  required: [date, reason]
+                  properties:
+                    doctorId: { type: [string, 'null'], description: Nulo = todos los médicos. }
+                    date: { type: string, format: date }
+                    from: { type: string, pattern: '^\d{2}:(00|30)$', description: Omitido = todo el día. }
+                    to: { type: string, pattern: '^\d{2}:(00|30)$' }
+                    reason: { type: string, minLength: 5, maxLength: 200 }
+      responses:
+        '201': { description: Cierre aplicado. }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/closures/{id}/reopen:
+    post:
+      operationId: reopenClosure
+      summary: Reabrir los bloques aún no iniciados de un cierre
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Reabierto. }
+        '404': { $ref: '../../001-base-access-user-admin/contracts/common.openapi.yaml#/components/responses/NotFound' }
+
+  /admin/blocks/{id}/reopen:
+    post:
+      operationId: reopenBlock
+      summary: Reabrir un bloque cerrado no iniciado
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Reabierto. }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: __Host-bienestar_session }
+  responses:
+    Invalid:
+      description: VALIDATION_ERROR con mensaje por campo.
+      content:
+        application/json:
+          schema: { $ref: '../../001-base-access-user-admin/contracts/common.openapi.yaml#/components/schemas/Error' }
+    Conflict:
+      description: SCHEDULE_OVERLAP, SCHEDULE_CHANGED, SLOT_UNAVAILABLE o APPOINTMENTS_AFFECTED (con `error.affected`).
+      content:
+        application/json:
+          schema: { $ref: '../../001-base-access-user-admin/contracts/common.openapi.yaml#/components/schemas/Error' }
+  schemas:
+    Room:
+      type: object
+      required: [id, name, location]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        location: { type: string }
+    ScheduleInput:
+      type: object
+      required: [doctorId, roomId, weekdays, shift, startTime, endTime, validFrom, validTo]
+      properties:
+        doctorId: { type: string }
+        roomId: { type: string }
+        weekdays: { type: array, minItems: 1, uniqueItems: true, items: { type: integer, minimum: 1, maximum: 6 }, description: 1 = lunes. }
+        shift: { type: string, enum: [morning, afternoon] }
+        startTime: { type: string, pattern: '^\d{2}:(00|30)$' }
+        endTime: { type: string, pattern: '^\d{2}:(00|30)$' }
+        validFrom: { type: string, format: date }
+        validTo: { type: string, format: date }
+    Schedule:
+      allOf:
+        - { $ref: '#/components/schemas/ScheduleInput' }
+        - type: object
+          required: [id, version]
+          properties:
+            id: { type: string }
+            version: { type: integer }
+    Confirmation:
+      type: object
+      properties:
+        confirmedAppointmentIds: { type: array, items: { type: string }, description: Citas afectadas que el administrador revisó. }
+        affectedReason: { type: string, minLength: 5, maxLength: 200, description: Obligatorio si hay citas afectadas. }
+    AffectedAppointment:
+      type: object
+      description: Sin motivo de consulta (FR-037).
+      required: [id, code, studentName, studentCode, startsAt]
+      properties:
+        id: { type: string }
+        code: { type: string }
+        studentName: { type: string }
+        studentCode: { type: string }
+        startsAt: { type: integer }

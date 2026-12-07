@@ -1,13 +1,16 @@
 /** Confirmación de cambio de estado: nombra al usuario y la acción; motivo obligatorio (FR-030). */
+import type { AffectedAppointment } from "@shared/appointments";
 import { changeStatusInput } from "@shared/schemas/users";
 import { fieldErrors } from "@shared/schemas/common";
 import type { UserStatus } from "@shared/schemas/users";
 import { useState, type FormEvent } from "react";
 import { useChangeStatus, type UserRow } from "../../api/admin";
+import { isApiError } from "../../api/client";
 import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { TextAreaField } from "../../components/TextAreaField";
 import { useToast } from "../../components/Toast";
+import { AffectedAppointmentsDialog } from "./AffectedAppointmentsDialog";
 
 export type StatusAction = "suspend" | "deactivate" | "activate";
 
@@ -49,16 +52,22 @@ export function StatusChangeDialog({ user, action, onClose }: StatusChangeDialog
 	const [reason, setReason] = useState("");
 	const [error, setError] = useState<string | null>(null);
 	const formId = `estado-${action}`;
+	const [affected, setAffected] = useState<AffectedAppointment[]>();
 
 	function close() {
 		setReason("");
 		setError(null);
+		setAffected(undefined);
 		change.reset();
 		onClose();
 	}
 
-	async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+	function handleSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
+		void send();
+	}
+
+	async function send(confirmedAppointmentIds?: string[]) {
 		if (!user) return;
 		const parsed = changeStatusInput.safeParse({
 			status: config.status,
@@ -76,12 +85,27 @@ export function StatusChangeDialog({ user, action, onClose }: StatusChangeDialog
 				status: config.status,
 				reason: parsed.data.reason ?? undefined,
 				version: user.version,
+				confirmedAppointmentIds,
 			});
 			toast.show(config.done);
 			close();
-		} catch {
-			// El mensaje del servidor se muestra en el diálogo.
+		} catch (failure) {
+			// El resto de mensajes del servidor se muestra en el diálogo.
+			if (isApiError(failure, "APPOINTMENTS_AFFECTED")) setAffected(failure.affected);
 		}
+	}
+
+	if (user && affected) {
+		return (
+			<AffectedAppointmentsDialog
+				affected={affected}
+				fixedReason={reason.trim()}
+				loading={change.isPending}
+				error={change.error && change.error.code !== "APPOINTMENTS_AFFECTED" ? change.error.message : null}
+				onClose={close}
+				onConfirm={(ids) => void send(ids)}
+			/>
+		);
 	}
 
 	return (
@@ -109,7 +133,7 @@ export function StatusChangeDialog({ user, action, onClose }: StatusChangeDialog
 						maxLength={300}
 						value={reason}
 						onChange={(event) => setReason(event.target.value)}
-						hint="Entre 5 y 300 caracteres. Queda registrado en el historial del usuario."
+						hint="Entre 5 y 300 caracteres. Queda registrado en el historial; si hay citas afectadas, los estudiantes lo verán."
 						error={error}
 						data-autofocus
 					/>

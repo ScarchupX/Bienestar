@@ -1,5 +1,8 @@
 /** Códigos de error de la API y sus mensajes en español (contracts/README.md, constitución II). */
 
+import type { AffectedAppointment, ConflictAppointment } from "./appointments";
+import { formatDate } from "./datetime";
+
 export const ERRORS = {
 	VALIDATION_ERROR: { status: 400, message: "Revisa los campos marcados." },
 	CURRENT_PASSWORD_INCORRECT: { status: 400, message: "La contraseña actual no es correcta." },
@@ -36,10 +39,25 @@ export const ERRORS = {
 		status: 423,
 		message: "Cuenta bloqueada temporalmente por intentos fallidos.",
 	},
+	SLOT_TAKEN: { status: 409, message: "El horario seleccionado acaba de ser reservado. Elige otro." },
+	SLOT_UNAVAILABLE: { status: 409, message: "Ese horario ya no está disponible. Elige otro." },
+	APPOINTMENT_OVERLAP: { status: 409, message: "Ya tienes una cita en esa fecha y hora." },
+	SPECIALTY_LIMIT: { status: 409, message: "Ya tienes una cita activa en esta especialidad." },
+	APPOINTMENT_NOT_MODIFIABLE: { status: 409, message: "Esta cita ya no se puede modificar." },
+	APPOINTMENT_CHANGED: { status: 409, message: "La cita cambió. Recárgala antes de continuar." },
+	PENALTY_ACTIVE: { status: 403, message: "No puedes reservar mientras tengas una penalidad activa." },
+	SCHEDULE_OVERLAP: { status: 409, message: "El horario se cruza con otra programación." },
+	SCHEDULE_CHANGED: { status: 409, message: "La programación cambió. Recárgala antes de guardar." },
+	APPOINTMENTS_AFFECTED: { status: 409, message: "Hay citas afectadas. Revísalas y confirma." },
 	INTERNAL_ERROR: { status: 500, message: "Ocurrió un error inesperado. Intenta nuevamente." },
 } as const satisfies Record<string, { status: number; message: string }>;
 
 export type ErrorCode = keyof typeof ERRORS;
+
+/** Mensaje de suspensión de reservas con la fecha de fin y el motivo (FR-022). */
+export function penaltyMessage(endsAt: number, reason: string): string {
+	return `No puedes reservar hasta el ${formatDate(endsAt)}: ${reason}.`;
+}
 
 export interface ApiErrorBody {
 	error: {
@@ -47,6 +65,10 @@ export interface ApiErrorBody {
 		message: string;
 		fields?: Record<string, string>;
 		retryAfterSeconds?: number;
+		/** Cita que provoca el conflicto. */
+		appointment?: ConflictAppointment;
+		/** Citas afectadas que el administrador debe confirmar. */
+		affected?: AffectedAppointment[];
 	};
 }
 

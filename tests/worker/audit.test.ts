@@ -45,7 +45,7 @@ describe("registro de eventos de seguridad (FR-034, FR-035)", () => {
 	});
 
 	it("eventLabel devuelve una etiqueta en español para cada tipo del catálogo", () => {
-		expect(EVENT_TYPES).toHaveLength(14);
+		expect(EVENT_TYPES).toHaveLength(19);
 		for (const type of EVENT_TYPES) {
 			expect(eventLabel(type)).toMatch(/\S/);
 			expect(eventLabel(type)).not.toBe(type);

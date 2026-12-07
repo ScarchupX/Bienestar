@@ -71,6 +71,11 @@ export const especialidad = sqliteTable(
 		description: text("description").notNull(),
 		scheduleInfo: text("schedule_info").notNull(),
 		bookable: integer("bookable").notNull(),
+		// Días y horas de atención en hora civil de Lima (feature 002). Sus CHECK van en la migración,
+		// para añadirlas sin recrear la tabla.
+		weekdays: integer("weekdays").notNull().default(0),
+		opensMinute: integer("opens_minute").notNull().default(0),
+		closesMinute: integer("closes_minute").notNull().default(0),
 	},
 	(table) => [check("especialidad_bookable_check", sql`${table.bookable} IN (0,1)`)],
 );
@@ -223,6 +228,217 @@ export const eventoSeguridad = sqliteTable(
 		detail: text("detail"),
 	},
 	(table) => [index("evento_seguridad_target_idx").on(table.targetUsuarioId, table.occurredAt)],
+);
+
+// ---------------------------------------------------------------------------------------------
+// Feature 002: horarios y citas (specs/002-schedules-appointments/data-model.md). Los índices
+// únicos parciales y los triggers van en la migración manual.
+// ---------------------------------------------------------------------------------------------
+
+export const consultorio = sqliteTable("consultorio", {
+	id: text("id").primaryKey(),
+	name: text("name").notNull().unique(),
+	location: text("location").notNull(),
+});
+
+export const horarioAtencion = sqliteTable(
+	"horario_atencion",
+	{
+		id: text("id").primaryKey(),
+		medicoId: text("medico_id")
+			.notNull()
+			.references(() => medico.usuarioId),
+		consultorioId: text("consultorio_id")
+			.notNull()
+			.references(() => consultorio.id),
+		weekdays: integer("weekdays").notNull(),
+		shift: text("shift", { enum: ["morning", "afternoon"] }).notNull(),
+		startMinute: integer("start_minute").notNull(),
+		endMinute: integer("end_minute").notNull(),
+		validFromAt: integer("valid_from_at").notNull(),
+		validToAt: integer("valid_to_at").notNull(),
+		generatedUntilAt: integer("generated_until_at").notNull(),
+		deactivatedAt: integer("deactivated_at"),
+		version: integer("version").notNull().default(1),
+		createdAt: integer("created_at").notNull(),
+		createdBy: text("created_by")
+			.notNull()
+			.references(() => usuario.id),
+		updatedAt: integer("updated_at").notNull(),
+	},
+	(table) => [
+		check("horario_weekdays_check", sql`${table.weekdays} BETWEEN 1 AND 63`),
+		check(
+			"horario_shift_check",
+			sql`(${table.shift} = 'morning' AND ${table.endMinute} <= 780) OR (${table.shift} = 'afternoon' AND ${table.startMinute} >= 780)`,
+		),
+		check(
+			"horario_minutes_check",
+			sql`${table.startMinute} >= 0 AND ${table.endMinute} <= 1440 AND ${table.startMinute} < ${table.endMinute} AND ${table.startMinute} % 30 = 0 AND ${table.endMinute} % 30 = 0`,
+		),
+		check("horario_validity_check", sql`${table.validFromAt} < ${table.validToAt}`),
+		index("horario_medico_idx").on(table.medicoId),
+	],
+);
+
+export const cierreHorario = sqliteTable(
+	"cierre_horario",
+	{
+		id: text("id").primaryKey(),
+		medicoId: text("medico_id").references(() => medico.usuarioId),
+		startsAt: integer("starts_at").notNull(),
+		endsAt: integer("ends_at").notNull(),
+		reason: text("reason").notNull(),
+		createdAt: integer("created_at").notNull(),
+		createdBy: text("created_by")
+			.notNull()
+			.references(() => usuario.id),
+		reopenedAt: integer("reopened_at"),
+	},
+	(table) => [
+		check("cierre_range_check", sql`${table.startsAt} < ${table.endsAt}`),
+		check("cierre_reason_check", sql`length(${table.reason}) BETWEEN 5 AND 200`),
+		index("cierre_ends_idx").on(table.endsAt),
+	],
+);
+
+export const bloqueHorario = sqliteTable(
+	"bloque_horario",
+	{
+		id: text("id").primaryKey(),
+		horarioId: text("horario_id")
+			.notNull()
+			.references(() => horarioAtencion.id),
+		medicoId: text("medico_id")
+			.notNull()
+			.references(() => medico.usuarioId),
+		consultorioId: text("consultorio_id")
+			.notNull()
+			.references(() => consultorio.id),
+		startsAt: integer("starts_at").notNull(),
+		endsAt: integer("ends_at").notNull(),
+		status: text("status", { enum: ["open", "closed"] }).notNull().default("open"),
+		cierreId: text("cierre_id").references(() => cierreHorario.id),
+		retiredAt: integer("retired_at"),
+	},
+	(table) => [
+		check("bloque_status_check", sql`${table.status} IN ('open','closed')`),
+		check("bloque_duration_check", sql`${table.endsAt} = ${table.startsAt} + 1800000`),
+		index("bloque_medico_starts_idx").on(table.medicoId, table.startsAt),
+		index("bloque_horario_idx").on(table.horarioId, table.startsAt),
+	],
+);
+
+export const cita = sqliteTable(
+	"cita",
+	{
+		id: text("id").primaryKey(),
+		code: text("code").notNull().unique(),
+		estudianteId: text("estudiante_id")
+			.notNull()
+			.references(() => estudiante.usuarioId),
+		medicoId: text("medico_id")
+			.notNull()
+			.references(() => medico.usuarioId),
+		especialidadId: text("especialidad_id")
+			.notNull()
+			.references(() => especialidad.id),
+		bloqueId: text("bloque_id")
+			.notNull()
+			.references(() => bloqueHorario.id),
+		consultorioId: text("consultorio_id")
+			.notNull()
+			.references(() => consultorio.id),
+		startsAt: integer("starts_at").notNull(),
+		endsAt: integer("ends_at").notNull(),
+		status: text("status", {
+			enum: ["scheduled", "attended", "cancelled", "no_show", "reschedule_required"],
+		}).notNull(),
+		reason: text("reason"),
+		rulesAcceptedAt: integer("rules_accepted_at").notNull(),
+		rescheduled: integer("rescheduled").notNull().default(0),
+		dbuReason: text("dbu_reason"),
+		cancelledAt: integer("cancelled_at"),
+		cancelledBy: text("cancelled_by").references(() => usuario.id),
+		cancelReason: text("cancel_reason"),
+		cancelLate: integer("cancel_late"),
+		cancelCounts: integer("cancel_counts"),
+		version: integer("version").notNull().default(1),
+		createdAt: integer("created_at").notNull(),
+		updatedAt: integer("updated_at").notNull(),
+	},
+	(table) => [
+		check("cita_status_check", sql`${table.status} IN ('scheduled','attended','cancelled','no_show','reschedule_required')`),
+		check("cita_reason_check", sql`${table.reason} IS NULL OR length(${table.reason}) <= 300`),
+		check("cita_rescheduled_check", sql`${table.rescheduled} IN (0,1)`),
+		check("cita_dbu_reason_check", sql`${table.status} <> 'reschedule_required' OR ${table.dbuReason} IS NOT NULL`),
+		check(
+			"cita_cancellation_check",
+			sql`${table.status} <> 'cancelled' OR (${table.cancelledAt} IS NOT NULL AND ${table.cancelledBy} IS NOT NULL AND ${table.cancelReason} IS NOT NULL AND length(${table.cancelReason}) BETWEEN 5 AND 300 AND ${table.cancelLate} IS NOT NULL AND ${table.cancelLate} IN (0,1) AND ${table.cancelCounts} IS NOT NULL AND ${table.cancelCounts} IN (0,1))`,
+		),
+		index("cita_estudiante_starts_idx").on(table.estudianteId, table.startsAt),
+		index("cita_medico_starts_idx").on(table.medicoId, table.startsAt),
+		index("cita_bloque_idx").on(table.bloqueId),
+	],
+);
+
+export const historialCambioCita = sqliteTable(
+	"historial_cambio_cita",
+	{
+		id: text("id").primaryKey(),
+		citaId: text("cita_id")
+			.notNull()
+			.references(() => cita.id),
+		type: text("type", { enum: ["booked", "rescheduled", "cancelled", "reschedule_required"] }).notNull(),
+		occurredAt: integer("occurred_at").notNull(),
+		actorId: text("actor_id")
+			.notNull()
+			.references(() => usuario.id),
+		fromStartsAt: integer("from_starts_at"),
+		toStartsAt: integer("to_starts_at"),
+		fromMedicoId: text("from_medico_id"),
+		toMedicoId: text("to_medico_id"),
+		late: integer("late").notNull().default(0),
+		detail: text("detail"),
+	},
+	(table) => [
+		check("historial_type_check", sql`${table.type} IN ('booked','rescheduled','cancelled','reschedule_required')`),
+		check("historial_late_check", sql`${table.late} IN (0,1)`),
+		index("historial_cita_idx").on(table.citaId, table.occurredAt),
+	],
+);
+
+export const contadorCita = sqliteTable("contador_cita", {
+	year: integer("year").primaryKey(),
+	lastNumber: integer("last_number").notNull(),
+});
+
+export const penalidad = sqliteTable(
+	"penalidad",
+	{
+		id: text("id").primaryKey(),
+		estudianteId: text("estudiante_id")
+			.notNull()
+			.references(() => estudiante.usuarioId),
+		reason: text("reason").notNull(),
+		status: text("status", { enum: ["active", "completed", "revoked"] }).notNull(),
+		days: integer("days").notNull(),
+		startsAt: integer("starts_at").notNull(),
+		endsAt: integer("ends_at").notNull(),
+		createdAt: integer("created_at").notNull(),
+	},
+	(table) => [
+		check("penalidad_status_check", sql`${table.status} IN ('active','completed','revoked')`),
+		check("penalidad_range_check", sql`${table.startsAt} < ${table.endsAt}`),
+		index("penalidad_estudiante_idx").on(table.estudianteId, table.status),
+	],
+);
+
+/** Guarda de operaciones confirmadas: insertar 0 aborta el batch completo (research R6). */
+export const guardiaOperacion = sqliteTable(
+	"guardia_operacion",
+	{ ok: integer("ok").notNull() },
+	(table) => [check("guardia_ok_check", sql`${table.ok} = 1`)],
 );
 
 export type UsuarioRow = typeof usuario.$inferSelect;

@@ -5,8 +5,11 @@ import { AppError, errorResponse } from "./errors";
 import { ConfigError, getConfig, type AppEnv } from "./env";
 import { adminCatalogRoutes } from "./routes/admin-catalogs";
 import { adminOutboxRoutes } from "./routes/admin-outbox";
+import { adminScheduleRoutes } from "./routes/admin-schedules";
 import { adminUserRoutes } from "./routes/admin-users";
 import { authRoutes } from "./routes/auth";
+import { meAppointmentRoutes } from "./routes/me-appointments";
+import { availabilityRoutes } from "./routes/availability";
 import { demoRoutes } from "./routes/demo";
 import { healthRoutes } from "./routes/health";
 import { linkRoutes } from "./routes/links";
@@ -68,6 +71,9 @@ export function createApp() {
 	app.route("/", adminCatalogRoutes);
 	app.route("/", adminOutboxRoutes);
 	app.route("/", adminUserRoutes);
+	app.route("/", adminScheduleRoutes);
+	app.route("/", availabilityRoutes);
+	app.route("/", meAppointmentRoutes);
 	app.route("/", meRoutes);
 
 	app.notFound((c) => errorResponse(c, new AppError("NOT_FOUND")));

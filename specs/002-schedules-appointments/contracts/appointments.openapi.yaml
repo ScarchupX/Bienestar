@@ -1,0 +1,240 @@
+openapi: 3.1.0
+info:
+  title: Bienestar UNSCH — Citas del estudiante (CU-05 a CU-08)
+  version: 1.0.0
+  description: |
+    Reserva, cancelación, reprogramación, historial e inicio (RF07, RF09, RF10, RF12). Solo rol
+    student, siempre sobre sus propias citas. Una cita ajena responde 404.
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+paths:
+  /me/appointments:
+    get:
+      operationId: listMyAppointments
+      summary: Historial con indicadores, conteos y búsqueda (FR-031 a FR-033)
+      parameters:
+        - { name: tab, in: query, schema: { type: string, enum: [all, scheduled, attended, cancelled], default: all } }
+        - { name: q, in: query, description: Médico o especialidad., schema: { type: string, maxLength: 60 } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        '200':
+          description: Página de 10 citas.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, meta, counts, kpis]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Appointment' } }
+                  meta: { $ref: '../../001-base-access-user-admin/contracts/common.openapi.yaml#/components/schemas/PageMeta' }
+                  counts:
+                    type: object
+                    required: [all, scheduled, attended, cancelled]
+                    properties:
+                      all: { type: integer }
+                      scheduled: { type: integer, description: Incluye reprogramación requerida. }
+                      attended: { type: integer }
+                      cancelled: { type: integer }
+                  kpis:
+                    type: object
+                    required: [total, upcoming, nextStartsAt, attendedThisYear, noShows, hasActivePenalty]
+                    properties:
+                      total: { type: integer }
+                      upcoming: { type: integer }
+                      nextStartsAt: { type: [integer, 'null'] }
+                      attendedThisYear: { type: integer }
+                      noShows: { type: integer }
+                      hasActivePenalty: { type: boolean }
+    post:
+      operationId: bookAppointment
+      summary: Reservar un bloque (FR-014 a FR-022)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [blockId, acceptRules]
+              properties:
+                blockId: { type: string }
+                reason: { type: string, maxLength: 300 }
+                acceptRules: { type: boolean, const: true }
+      responses:
+        '201': { $ref: '#/components/responses/OneAppointment' }
+        '200':
+          description: El estudiante ya tenía ese bloque (reintento); devuelve la misma cita.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Appointment' }
+        '400': { $ref: '../../001-base-access-user-admin/contracts/common.openapi.yaml#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Penalty' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /me/appointments/{id}:
+    get:
+      operationId: getMyAppointment
+      summary: Detalle con historial de cambios y datos del ticket
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      responses:
+        '200': { $ref: '#/components/responses/OneAppointment' }
+        '404': { $ref: '../../001-base-access-user-admin/contracts/common.openapi.yaml#/components/responses/NotFound' }
+
+  /me/appointments/{id}/cancel:
+    post:
+      operationId: cancelAppointment
+      summary: Cancelar (FR-023 a FR-026)
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason, version, acknowledgeLate]
+              properties:
+                reason: { type: string, minLength: 5, maxLength: 300 }
+                version: { type: integer }
+                acknowledgeLate: { type: boolean, description: El estudiante vio la advertencia. Obligatorio true si es tardía. }
+      responses:
+        '200': { $ref: '#/components/responses/OneAppointment' }
+        '400': { $ref: '../../001-base-access-user-admin/contracts/common.openapi.yaml#/components/responses/ValidationError' }
+        '404': { $ref: '../../001-base-access-user-admin/contracts/common.openapi.yaml#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /me/appointments/{id}/reschedule:
+    post:
+      operationId: rescheduleAppointment
+      summary: Reprogramar, todo o nada (FR-027 a FR-030, FR-012a)
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [blockId, version, acknowledgeLate]
+              properties:
+                blockId: { type: string }
+                version: { type: integer }
+                acknowledgeLate: { type: boolean }
+      responses:
+        '200': { $ref: '#/components/responses/OneAppointment' }
+        '403': { $ref: '#/components/responses/Penalty' }
+        '404': { $ref: '../../001-base-access-user-admin/contracts/common.openapi.yaml#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /me/dashboard:
+    get:
+      operationId: getStudentDashboard
+      summary: Inicio del estudiante (FR-035)
+      responses:
+        '200':
+          description: Indicadores del ciclo, cita vigente y avisos.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cycle, kpis, nextAppointment, needsReschedule, penalty]
+                properties:
+                  cycle: { type: string, examples: ['2026-II'] }
+                  kpis:
+                    type: object
+                    required: [scheduled, attended, cancellations, cancellationLimit, activePenalties]
+                    properties:
+                      scheduled: { type: integer }
+                      attended: { type: integer }
+                      cancellations: { type: integer }
+                      cancellationLimit: { type: integer, const: 2 }
+                      activePenalties: { type: integer }
+                  nextAppointment:
+                    oneOf:
+                      - { $ref: '#/components/schemas/Appointment' }
+                      - { type: 'null' }
+                  needsReschedule: { type: array, items: { $ref: '#/components/schemas/Appointment' } }
+                  penalty:
+                    oneOf:
+                      - { $ref: './availability.openapi.yaml#/components/schemas/Penalty' }
+                      - { type: 'null' }
+
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: __Host-bienestar_session }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string } }
+  responses:
+    OneAppointment:
+      description: Cita.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Appointment' }
+    Penalty:
+      description: PENALTY_ACTIVE, FORBIDDEN o CSRF_REJECTED.
+      content:
+        application/json:
+          schema: { $ref: '../../001-base-access-user-admin/contracts/common.openapi.yaml#/components/schemas/Error' }
+    Conflict:
+      description: >
+        SLOT_TAKEN, SLOT_UNAVAILABLE, APPOINTMENT_OVERLAP, SPECIALTY_LIMIT,
+        APPOINTMENT_NOT_MODIFIABLE o APPOINTMENT_CHANGED. Mensaje en español.
+      content:
+        application/json:
+          schema: { $ref: '../../001-base-access-user-admin/contracts/common.openapi.yaml#/components/schemas/Error' }
+          examples:
+            slotTaken:
+              value:
+                error:
+                  code: SLOT_TAKEN
+                  message: El horario seleccionado acaba de ser reservado. Elige otro.
+  schemas:
+    Appointment:
+      type: object
+      required: [id, code, status, specialty, doctor, room, startsAt, endsAt, rescheduled, version, actions]
+      properties:
+        id: { type: string }
+        code: { type: string, pattern: '^C-\d{4}-\d{5,}$' }
+        status: { type: string, enum: [scheduled, attended, cancelled, no_show, reschedule_required] }
+        specialty:
+          type: object
+          properties: { id: { type: string }, name: { type: string } }
+        doctor:
+          type: object
+          properties: { id: { type: string }, fullName: { type: string }, initials: { type: string }, licenseNumber: { type: string } }
+        room: { type: string }
+        startsAt: { type: integer }
+        endsAt: { type: integer }
+        reason: { type: [string, 'null'] }
+        rescheduled: { type: boolean }
+        pendingRecord: { type: boolean, description: Programada cuya hora ya pasó. }
+        dbuReason: { type: [string, 'null'] }
+        cancellation:
+          type: [object, 'null']
+          properties: { at: { type: integer }, reason: { type: string }, late: { type: boolean } }
+        version: { type: integer }
+        actions:
+          type: object
+          description: Calculadas en el servidor.
+          required: [canCancel, canReschedule, canPrintTicket, wouldBeLate, cancellationsThisCycle, blockedByPenalty]
+          properties:
+            cancellationsThisCycle: { type: integer, description: Para el aviso de RN05 (FR-026). }
+            blockedByPenalty:
+              description: Penalidad activa que impide reprogramar (FR-022).
+              oneOf:
+                - { $ref: './availability.openapi.yaml#/components/schemas/Penalty' }
+                - { type: 'null' }
+            canCancel: { type: boolean }
+            canReschedule: { type: boolean }
+            canPrintTicket: { type: boolean }
+            wouldBeLate: { type: boolean }
+        history:
+          type: array
+          description: Solo en el detalle.
+          items:
+            type: object
+            properties:
+              type: { type: string, enum: [booked, rescheduled, cancelled, reschedule_required] }
+              occurredAt: { type: integer }
+              fromStartsAt: { type: [integer, 'null'] }
+              toStartsAt: { type: [integer, 'null'] }
+              late: { type: boolean }

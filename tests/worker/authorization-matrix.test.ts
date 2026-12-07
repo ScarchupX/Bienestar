@@ -37,6 +37,37 @@ export const PROTECTED_ROUTES: ProtectedRoute[] = [
 	{ method: "GET", path: `/admin/users/${SOME_ID}/security-events`, allowed: ["admin"] },
 	{ method: "GET", path: "/admin/outbox", allowed: ["admin"] },
 	{ method: "GET", path: `/admin/outbox/${SOME_ID}`, allowed: ["admin"] },
+	// Feature 002, historia 1: horarios y agenda (solo admin).
+	{ method: "GET", path: "/admin/schedule-catalogs", allowed: ["admin"] },
+	{ method: "GET", path: `/admin/schedules?doctorId=${SOME_ID}`, allowed: ["admin"] },
+	{ method: "POST", path: "/admin/schedules", allowed: ["admin"], body: {} },
+	{ method: "PATCH", path: `/admin/schedules/${SOME_ID}`, allowed: ["admin"], body: {} },
+	{ method: "POST", path: `/admin/schedules/${SOME_ID}/deactivate`, allowed: ["admin"], body: { version: 1 } },
+	{ method: "GET", path: `/admin/agenda?doctorId=${SOME_ID}&weekStart=2026-12-07`, allowed: ["admin"] },
+	{ method: "GET", path: "/admin/closures", allowed: ["admin"] },
+	{ method: "POST", path: "/admin/closures", allowed: ["admin"], body: { date: "2027-01-04", reason: "Motivo de prueba" } },
+	{ method: "POST", path: `/admin/closures/${SOME_ID}/reopen`, allowed: ["admin"] },
+	{ method: "POST", path: `/admin/blocks/${SOME_ID}/reopen`, allowed: ["admin"] },
+	// Historia 2: disponibilidad (estudiante y administrador).
+	{ method: "GET", path: "/specialties", allowed: ["student", "admin"] },
+	{ method: "GET", path: `/availability?doctorId=${SOME_ID}&weekStart=2026-12-07`, allowed: ["student", "admin"] },
+	// Historia 3: reserva (solo estudiante, sobre sus propias citas).
+	{ method: "POST", path: "/me/appointments", allowed: ["student"], body: { blockId: SOME_ID, acceptRules: true } },
+	{ method: "GET", path: `/me/appointments/${SOME_ID}`, allowed: ["student"] },
+	{ method: "GET", path: "/me/appointments", allowed: ["student"] },
+	{ method: "GET", path: "/me/dashboard", allowed: ["student"] },
+	{
+		method: "POST",
+		path: `/me/appointments/${SOME_ID}/cancel`,
+		allowed: ["student"],
+		body: { reason: "Motivo de prueba", version: 1, acknowledgeLate: false },
+	},
+	{
+		method: "POST",
+		path: `/me/appointments/${SOME_ID}/reschedule`,
+		allowed: ["student"],
+		body: { blockId: SOME_ID, version: 1, acknowledgeLate: false },
+	},
 ];
 
 const cookies = {} as Record<Role, string>;
@@ -67,9 +98,21 @@ const PUBLIC_ROUTES: { method: "GET" | "POST"; path: string; body?: unknown }[] 
 	{ method: "POST", path: "/auth/set-password", body: { token: "a".repeat(43), password: "Algo2026x", passwordConfirmation: "Algo2026x" } },
 ];
 
+describe("Reserva sin Origin válido (CSRF)", () => {
+	it.each([{ Origin: "" }, { Origin: "https://otro.ejemplo.pe" }])("responde 403 con %o", async (headers) => {
+		const response = await apiFetch("/me/appointments", {
+			method: "POST",
+			cookie: cookies.student,
+			headers,
+			body: { blockId: SOME_ID, acceptRules: true },
+		});
+		expect(response.status).toBe(403);
+	});
+});
+
 describe("Cobertura de la matriz (SC-002)", () => {
-	it("cubre las 24 operaciones de contracts/README.md", () => {
-		expect(PROTECTED_ROUTES.length + PUBLIC_ROUTES.length).toBe(24);
+	it("cubre las operaciones de contracts/README.md (24 de la feature 001 y las de la 002)", () => {
+		expect(PROTECTED_ROUTES.length + PUBLIC_ROUTES.length).toBe(42);
 	});
 
 	it.each(PUBLIC_ROUTES)("$method $path es pública", async (route) => {

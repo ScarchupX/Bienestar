@@ -204,3 +204,4 @@ Thumbs.db
 *.tmp
 *.swp
 .idea/
+seed/seed-schedule.sql

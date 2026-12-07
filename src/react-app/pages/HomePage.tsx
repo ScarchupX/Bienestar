@@ -4,11 +4,13 @@ import { ArrowRight } from "lucide-react";
 import { Link } from "react-router";
 import { useSession } from "../api/session";
 import { MENU_ICONS } from "../layout/menuIcons";
+import { StudentHome } from "./StudentHome";
 
 export function HomePage() {
 	const { data } = useSession();
 	if (!data) return null;
 	const { user } = data;
+	if (user.role === "student") return <StudentHome firstName={user.firstNames} />;
 	const shortcuts = MENU_BY_ROLE[user.role].filter((item) => item.available && item.path !== "/inicio");
 	const upcoming = MENU_BY_ROLE[user.role].filter((item) => !item.available);
 
