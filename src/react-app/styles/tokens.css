@@ -1,0 +1,51 @@
+/*
+ * Tokens de docs/contexto/diseno-ui.md (constitución VI).
+ * `--color-*: initial` elimina la paleta por defecto de Tailwind: solo existen estas clases de color.
+ */
+@import "tailwindcss";
+
+@theme {
+	--color-*: initial;
+
+	--color-guinda-700: #5d0104;
+	--color-guinda-800: #5a0000;
+	--color-guinda-900: #450000;
+	--color-degradado-inicio: #3a0000;
+	--color-rojo-500: #a21d22;
+	--color-rojo-600: #b00000;
+	--color-fondo: #ebeef3;
+	--color-superficie: #ffffff;
+	--color-superficie-sutil: #f1f4f9;
+	--color-chip-rosa: #f7e8eb;
+	--color-chip-alerta: #ffdedc;
+	--color-exito-fondo: #ddf5e6;
+	--color-exito-texto: #17703d; /* diseno-ui: ≈ #1E8E4E; oscurecido para 4,5:1 (WCAG AA, T106) */
+	--color-advertencia-fondo: #fff4d6;
+	--color-advertencia-texto: #805900; /* diseno-ui: ≈ #9A6B00; oscurecido para 4,5:1 (WCAG AA, T106) */
+	--color-texto: #1f1a1a;
+	--color-texto-secundario: #5f5a5a;
+	--color-blanco: #ffffff;
+
+	--font-serif: "Source Serif 4 Variable", Georgia, serif;
+	--font-sans: "Source Sans 3 Variable", "Segoe UI", system-ui, sans-serif;
+	--font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+	--radius-card: 12px;
+	--shadow-card: 0 1px 3px 0 rgb(31 26 26 / 0.08), 0 1px 2px -1px rgb(31 26 26 / 0.06);
+}
+
+/* Degradado institucional #3A0000 → #A21D22 (franjas y encabezados destacados). */
+@utility bg-degradado-guinda {
+	background-image: linear-gradient(
+		90deg,
+		var(--color-degradado-inicio),
+		var(--color-rojo-500)
+	);
+}
+
+/* Fondo punteado sutil de las páginas públicas (07-login.png). */
+@utility bg-puntos {
+	background-color: var(--color-fondo);
+	background-image: radial-gradient(color-mix(in srgb, var(--color-texto) 14%, transparent) 1px, transparent 1px);
+	background-size: 24px 24px;
+}

@@ -1,0 +1,57 @@
+/** Códigos de error de la API y sus mensajes en español (contracts/README.md, constitución II). */
+
+export const ERRORS = {
+	VALIDATION_ERROR: { status: 400, message: "Revisa los campos marcados." },
+	CURRENT_PASSWORD_INCORRECT: { status: 400, message: "La contraseña actual no es correcta." },
+	UNAUTHENTICATED: { status: 401, message: "Tu sesión terminó. Inicia sesión nuevamente." },
+	INVALID_CREDENTIALS: { status: 401, message: "Correo electrónico o contraseña incorrectos" },
+	FORBIDDEN: { status: 403, message: "No tienes permiso para realizar esta acción." },
+	CSRF_REJECTED: { status: 403, message: "La solicitud no se pudo verificar. Recarga la página." },
+	ACCOUNT_SUSPENDED: {
+		status: 403,
+		message: "Tu cuenta está suspendida. Comunícate con la Dirección de Bienestar Universitario.",
+	},
+	ACCOUNT_INACTIVE: {
+		status: 403,
+		message: "Tu cuenta está inactiva. Comunícate con la Dirección de Bienestar Universitario.",
+	},
+	ACCOUNT_WITHOUT_ROLE: {
+		status: 403,
+		message: "Tu cuenta no tiene un rol asignado. Comunícate con la Dirección de Bienestar Universitario.",
+	},
+	NOT_FOUND: { status: 404, message: "No se encontró el recurso solicitado." },
+	DUPLICATE_VALUE: { status: 409, message: "Ya existe un usuario con ese dato." },
+	VERSION_CONFLICT: {
+		status: 409,
+		message: "Los datos de este usuario cambiaron. Recárgalos antes de guardar.",
+	},
+	SELF_STATUS_CHANGE_FORBIDDEN: {
+		status: 409,
+		message: "No puedes suspender ni desactivar tu propia cuenta.",
+	},
+	LAST_ACTIVE_ADMIN: { status: 409, message: "Debe quedar al menos un administrador activo." },
+	ALREADY_ACTIVATED: { status: 409, message: "Esta cuenta ya está activada." },
+	LINK_INVALID: { status: 410, message: "El enlace no es válido o ya caducó. Solicita uno nuevo." },
+	ACCOUNT_LOCKED: {
+		status: 423,
+		message: "Cuenta bloqueada temporalmente por intentos fallidos.",
+	},
+	INTERNAL_ERROR: { status: 500, message: "Ocurrió un error inesperado. Intenta nuevamente." },
+} as const satisfies Record<string, { status: number; message: string }>;
+
+export type ErrorCode = keyof typeof ERRORS;
+
+export interface ApiErrorBody {
+	error: {
+		code: ErrorCode;
+		message: string;
+		fields?: Record<string, string>;
+		retryAfterSeconds?: number;
+	};
+}
+
+/** Mensaje de bloqueo con los minutos restantes, redondeados hacia arriba (FR-004). */
+export function lockedMessage(retryAfterSeconds: number): string {
+	const minutes = Math.max(1, Math.ceil(retryAfterSeconds / 60));
+	return `${ERRORS.ACCOUNT_LOCKED.message} Intenta nuevamente en ${minutes} ${minutes === 1 ? "minuto" : "minutos"}.`;
+}
