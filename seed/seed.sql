@@ -2,11 +2,11 @@
 -- Datos ficticios para local y demo (constitución IV). Nunca aplicar en producción.
 
 -- Especialidades
-INSERT OR IGNORE INTO especialidad (id, name, description, schedule_info, bookable) VALUES ('esp-medicina-general', 'Medicina General', 'Consulta médica general, evaluación y derivación.', 'Lun–Vie 08:00–18:00', 1);
-INSERT OR IGNORE INTO especialidad (id, name, description, schedule_info, bookable) VALUES ('esp-odontologia', 'Odontología', 'Evaluación, prevención y tratamiento de salud bucal.', 'Lun–Vie 08:00–16:00', 1);
-INSERT OR IGNORE INTO especialidad (id, name, description, schedule_info, bookable) VALUES ('esp-psicologia', 'Psicología y Psicopedagogía', 'Orientación psicológica y acompañamiento académico.', 'Lun–Sáb 08:30–17:00', 1);
-INSERT OR IGNORE INTO especialidad (id, name, description, schedule_info, bookable) VALUES ('esp-nutricion', 'Nutrición y Dietética', 'Evaluación nutricional y planes de alimentación.', 'Lun, Mié, Vie 09:00–13:00', 1);
-INSERT OR IGNORE INTO especialidad (id, name, description, schedule_info, bookable) VALUES ('esp-topico', 'Tópico de Urgencias', 'Atención inmediata de urgencias leves, sin cita previa.', 'Todos los días, 24 h, sin cita', 0);
+INSERT OR IGNORE INTO especialidad (id, name, description, schedule_info, bookable, weekdays, opens_minute, closes_minute) VALUES ('esp-medicina-general', 'Medicina General', 'Consulta médica general, evaluación y derivación.', 'Lun–Vie 08:00–18:00', 1, 31, 480, 1080);
+INSERT OR IGNORE INTO especialidad (id, name, description, schedule_info, bookable, weekdays, opens_minute, closes_minute) VALUES ('esp-odontologia', 'Odontología', 'Evaluación, prevención y tratamiento de salud bucal.', 'Lun–Vie 08:00–16:00', 1, 31, 480, 960);
+INSERT OR IGNORE INTO especialidad (id, name, description, schedule_info, bookable, weekdays, opens_minute, closes_minute) VALUES ('esp-psicologia', 'Psicología y Psicopedagogía', 'Orientación psicológica y acompañamiento académico.', 'Lun–Sáb 08:30–17:00', 1, 63, 510, 1020);
+INSERT OR IGNORE INTO especialidad (id, name, description, schedule_info, bookable, weekdays, opens_minute, closes_minute) VALUES ('esp-nutricion', 'Nutrición y Dietética', 'Evaluación nutricional y planes de alimentación.', 'Lun, Mié, Vie 09:00–13:00', 1, 21, 540, 780);
+INSERT OR IGNORE INTO especialidad (id, name, description, schedule_info, bookable, weekdays, opens_minute, closes_minute) VALUES ('esp-topico', 'Tópico de Urgencias', 'Atención inmediata de urgencias leves, sin cita previa.', 'Todos los días, 24 h, sin cita', 0, 127, 0, 1440);
 
 -- Escuelas profesionales
 INSERT OR IGNORE INTO escuela_profesional (id, name, faculty) VALUES ('esc-sistemas', 'Ingeniería de Sistemas', 'Facultad de Ingeniería de Minas, Geología y Civil');

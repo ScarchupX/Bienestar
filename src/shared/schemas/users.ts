@@ -46,6 +46,8 @@ export type CreateUserInput = z.infer<typeof createUserInput>;
 /** Edición: el rol no se acepta (FR-029); campos desconocidos → 400. */
 export const updateUserInput = z.strictObject({
 	version: z.number().int().min(1),
+	/** Citas afectadas que el administrador revisó (cambio de especialidad de un médico). */
+	confirmedAppointmentIds: z.array(z.string().max(64)).max(2000).optional(),
 	firstNames: firstNamesSchema.optional(),
 	lastNames: lastNamesSchema.optional(),
 	dni: dniSchema.optional(),
@@ -65,6 +67,7 @@ export const changeStatusInput = z
 		status: z.enum(USER_STATUSES),
 		reason: z.string().optional(),
 		version: z.number().int().min(1),
+		confirmedAppointmentIds: z.array(z.string().max(64)).max(2000).optional(),
 	})
 	.superRefine((value, ctx) => {
 		if (value.status === "active") return;

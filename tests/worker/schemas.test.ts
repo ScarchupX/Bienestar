@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { MESSAGES, emailSchema, fieldErrors, newPasswordSchema } from "@shared/schemas/common";
 import { loginInput, setPasswordInput } from "@shared/schemas/auth";
+import { bookInput, cancelInput } from "@shared/schemas/appointments";
+import { closureInput, scheduleInput } from "@shared/schemas/schedules";
 import { changePasswordInput, notificationPreferencesInput, updateProfileInput } from "@shared/schemas/profile";
 import { changeStatusInput, createUserInput, updateUserInput } from "@shared/schemas/users";
 
@@ -122,5 +124,57 @@ describe("esquemas compartidos (data-model, Validaciones compartidas)", () => {
 			notificationPreferencesInput.safeParse({ preferences: [...all.slice(0, 4), { type: "other", emailEnabled: true }] })
 				.success,
 		).toBe(false);
+	});
+});
+
+describe("esquemas de agenda y citas (feature 002)", () => {
+	const schedule = {
+		doctorId: "m1",
+		roomId: "c1",
+		weekdays: [1, 3],
+		shift: "morning",
+		startTime: "08:00",
+		endTime: "12:00",
+		validFrom: "2026-12-07",
+		validTo: "2027-01-31",
+	};
+
+	it("programación: días 1–6 sin repetir y horas en punto o y media", () => {
+		expect(scheduleInput.safeParse(schedule).success).toBe(true);
+		for (const weekdays of [[], [7], [0], [1, 1]]) {
+			expect(errorsOf(scheduleInput.safeParse({ ...schedule, weekdays }))).toHaveProperty("weekdays");
+		}
+		expect(errorsOf(scheduleInput.safeParse({ ...schedule, startTime: "08:15" }))).toHaveProperty("startTime");
+		expect(errorsOf(scheduleInput.safeParse({ ...schedule, endTime: "08:00" }))).toHaveProperty("endTime");
+		expect(errorsOf(scheduleInput.safeParse({ ...schedule, endTime: "13:30" }))).toHaveProperty("endTime");
+		expect(errorsOf(scheduleInput.safeParse({ ...schedule, shift: "afternoon" }))).toHaveProperty("startTime");
+		expect(errorsOf(scheduleInput.safeParse({ ...schedule, validTo: "2026-12-06" }))).toHaveProperty("validTo");
+		expect(errorsOf(scheduleInput.safeParse({ ...schedule, validFrom: "2026-02-30" }))).toHaveProperty("validFrom");
+	});
+
+	it("reserva: aceptación obligatoria y motivo opcional de máximo 300", () => {
+		expect(bookInput.parse({ blockId: "b1", acceptRules: true, reason: "  " }).reason).toBeNull();
+		expect(bookInput.safeParse({ blockId: "b1", acceptRules: false }).success).toBe(false);
+		expect(bookInput.safeParse({ blockId: "b1" }).success).toBe(false);
+		expect(bookInput.safeParse({ blockId: "b1", acceptRules: true, reason: "a".repeat(300) }).success).toBe(true);
+		expect(errorsOf(bookInput.safeParse({ blockId: "b1", acceptRules: true, reason: "a".repeat(301) }))).toHaveProperty("reason");
+	});
+
+	it("cancelación: motivo de 5 a 300 caracteres", () => {
+		const base = { version: 1, acknowledgeLate: false };
+		expect(cancelInput.safeParse({ ...base, reason: "Viaje" }).success).toBe(true);
+		expect(errorsOf(cancelInput.safeParse({ ...base, reason: "  no " }))).toHaveProperty("reason");
+		expect(errorsOf(cancelInput.safeParse({ ...base, reason: "a".repeat(301) }))).toHaveProperty("reason");
+	});
+
+	it("cierre y confirmación: motivos de 5 a 200 y lista de citas confirmadas", () => {
+		const closure = { date: "2026-12-09", reason: "Feriado" };
+		expect(closureInput.safeParse(closure).success).toBe(true);
+		expect(errorsOf(closureInput.safeParse({ ...closure, reason: "a".repeat(201) }))).toHaveProperty("reason");
+		expect(errorsOf(closureInput.safeParse({ ...closure, reason: "no" }))).toHaveProperty("reason");
+		expect(errorsOf(closureInput.safeParse({ ...closure, affectedReason: "no" }))).toHaveProperty("affectedReason");
+		expect(errorsOf(closureInput.safeParse({ ...closure, from: "09:00", to: "09:00" }))).toHaveProperty("to");
+		expect(closureInput.safeParse({ ...closure, confirmedAppointmentIds: ["a"] }).success).toBe(true);
+		expect(closureInput.safeParse({ ...closure, confirmedAppointmentIds: [1] }).success).toBe(false);
 	});
 });

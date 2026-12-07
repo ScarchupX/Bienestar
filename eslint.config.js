@@ -15,6 +15,7 @@ export default tseslint.config(
 			"worker-configuration.d.ts",
 			"migrations",
 			"seed/seed.sql",
+			"seed/seed-schedule.sql",
 			"specs",
 			".specify",
 			".claude",

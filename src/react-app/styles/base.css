@@ -35,3 +35,21 @@
 		}
 	}
 }
+
+/* Al imprimir un ticket solo sale el ticket (FR-021). */
+@media print {
+	body:has(#ticket) * {
+		visibility: hidden;
+	}
+
+	body:has(#ticket) #ticket,
+	body:has(#ticket) #ticket * {
+		visibility: visible;
+	}
+
+	body:has(#ticket) #ticket {
+		position: absolute;
+		inset: 0 0 auto 0;
+		box-shadow: none;
+	}
+}

@@ -171,8 +171,8 @@ export function useUpdateUser() {
 export function useChangeStatus() {
 	const invalidate = useInvalidateAdmin();
 	return useMutation({
-		mutationFn: ({ id, status, reason, version }: { id: string; status: UserStatus; reason?: string; version: number }) =>
-			apiFetch<UserDetail>(`/admin/users/${id}/status`, { method: "POST", body: { status, reason, version } }),
+		mutationFn: ({ id, ...body }: { id: string; status: UserStatus; reason?: string; version: number; confirmedAppointmentIds?: string[] }) =>
+			apiFetch<UserDetail>(`/admin/users/${id}/status`, { method: "POST", body }),
 		onSettled: invalidate,
 	});
 }

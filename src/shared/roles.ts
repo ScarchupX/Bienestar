@@ -40,8 +40,8 @@ const CLINICAL_HISTORY: MenuItem = {
 export const MENU_BY_ROLE: Record<Role, MenuItem[]> = {
 	student: [
 		HOME,
-		{ label: "Mis Citas", path: "/citas", icon: "appointments", available: false },
-		{ label: "Horarios Disponibles", path: "/horarios", icon: "schedules", available: false },
+		{ label: "Mis Citas", path: "/citas", icon: "appointments", available: true },
+		{ label: "Horarios Disponibles", path: "/horarios", icon: "schedules", available: true },
 		CLINICAL_HISTORY,
 		{ label: "Recetas Médicas", path: "/recetas", icon: "prescriptions", available: false },
 		PROFILE,

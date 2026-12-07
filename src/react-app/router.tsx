@@ -5,12 +5,16 @@ import { queryClient } from "./api/queryClient";
 import { sessionQuery } from "./api/session";
 import { ProtectedLayout, type RouteHandle } from "./layout/ProtectedLayout";
 import { AdminPanelPage } from "./pages/AdminPanelPage";
+import { AppointmentDetailPage } from "./pages/AppointmentDetailPage";
+import { AppointmentsPage } from "./pages/AppointmentsPage";
+import { BookingPage } from "./pages/BookingPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { SetPasswordPage } from "./pages/SetPasswordPage";
+import { TicketPage } from "./pages/TicketPage";
 
 /** Ruta de login con la página pedida en `next` (y el aviso, si la sesión terminó por estado). */
 export function loginPathFor(url: URL, aviso?: string): string {
@@ -62,6 +66,22 @@ export const routes: RouteObject[] = [
 				path: "/admin",
 				element: <AdminPanelPage />,
 				handle: handle({ crumb: "Panel Administrativo", roles: ["admin"] }),
+			},
+			{
+				path: "/horarios",
+				element: <BookingPage />,
+				handle: handle({ crumb: "Horarios Disponibles", roles: ["student"] }),
+			},
+			{
+				path: "/horarios/ticket/:id",
+				element: <TicketPage />,
+				handle: handle({ crumb: "Ticket de cita", roles: ["student"] }),
+			},
+			{ path: "/citas", element: <AppointmentsPage />, handle: handle({ crumb: "Mis Citas", roles: ["student"] }) },
+			{
+				path: "/citas/:id",
+				element: <AppointmentDetailPage />,
+				handle: handle({ crumb: "Detalle de cita", roles: ["student"] }),
 			},
 			{ path: "*", element: <NotFoundPage />, handle: handle({ crumb: "Página no encontrada" }) },
 		],

@@ -10,6 +10,10 @@ export interface SeedSpecialty {
 	description: string;
 	scheduleInfo: string;
 	bookable: boolean;
+	/** Máscara de días (lun=1 … dom=64) y minutos de atención en hora de Lima. */
+	weekdays: number;
+	opensMinute: number;
+	closesMinute: number;
 }
 
 export interface SeedSchool {
@@ -49,6 +53,9 @@ export const SPECIALTIES: SeedSpecialty[] = [
 		name: "Medicina General",
 		description: "Consulta médica general, evaluación y derivación.",
 		scheduleInfo: "Lun–Vie 08:00–18:00",
+		weekdays: 31,
+		opensMinute: 480,
+		closesMinute: 1080,
 		bookable: true,
 	},
 	{
@@ -56,6 +63,9 @@ export const SPECIALTIES: SeedSpecialty[] = [
 		name: "Odontología",
 		description: "Evaluación, prevención y tratamiento de salud bucal.",
 		scheduleInfo: "Lun–Vie 08:00–16:00",
+		weekdays: 31,
+		opensMinute: 480,
+		closesMinute: 960,
 		bookable: true,
 	},
 	{
@@ -63,6 +73,9 @@ export const SPECIALTIES: SeedSpecialty[] = [
 		name: "Psicología y Psicopedagogía",
 		description: "Orientación psicológica y acompañamiento académico.",
 		scheduleInfo: "Lun–Sáb 08:30–17:00",
+		weekdays: 63,
+		opensMinute: 510,
+		closesMinute: 1020,
 		bookable: true,
 	},
 	{
@@ -70,6 +83,9 @@ export const SPECIALTIES: SeedSpecialty[] = [
 		name: "Nutrición y Dietética",
 		description: "Evaluación nutricional y planes de alimentación.",
 		scheduleInfo: "Lun, Mié, Vie 09:00–13:00",
+		weekdays: 21,
+		opensMinute: 540,
+		closesMinute: 780,
 		bookable: true,
 	},
 	{
@@ -77,6 +93,9 @@ export const SPECIALTIES: SeedSpecialty[] = [
 		name: "Tópico de Urgencias",
 		description: "Atención inmediata de urgencias leves, sin cita previa.",
 		scheduleInfo: "Todos los días, 24 h, sin cita",
+		weekdays: 127,
+		opensMinute: 0,
+		closesMinute: 1440,
 		bookable: false,
 	},
 ];

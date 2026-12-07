@@ -21,6 +21,11 @@ export const EVENT_TYPES = [
 	"USER_STATUS_CHANGED",
 	"OUTBOX_MESSAGE_OPENED",
 	"PROFILE_UPDATED",
+	"SCHEDULE_CREATED",
+	"SCHEDULE_UPDATED",
+	"SCHEDULE_DEACTIVATED",
+	"CLOSURE_CREATED",
+	"CLOSURE_REOPENED",
 ] as const;
 export type EventType = (typeof EVENT_TYPES)[number];
 
@@ -39,6 +44,11 @@ const LABELS: Record<EventType, string> = {
 	USER_STATUS_CHANGED: "Cambio de estado",
 	OUTBOX_MESSAGE_OPENED: "Apertura de correo en la bandeja simulada",
 	PROFILE_UPDATED: "Actualización del perfil",
+	SCHEDULE_CREATED: "Alta de horario de atención",
+	SCHEDULE_UPDATED: "Cambio de horario de atención",
+	SCHEDULE_DEACTIVATED: "Baja de horario de atención",
+	CLOSURE_CREATED: "Cierre de horarios",
+	CLOSURE_REOPENED: "Reapertura de horarios",
 };
 
 export function eventLabel(type: string): string {
@@ -136,6 +146,8 @@ export function describeEvent(type: string, detail: EventDetail | null): string 
 			return typeof detail.subject === "string" ? `Mensaje: ${detail.subject}` : null;
 		case "USER_CREATED":
 			return typeof detail.role === "string" ? `Rol: ${detail.role}` : null;
+		case "CLOSURE_CREATED":
+			return typeof detail.reason === "string" ? `Motivo: ${detail.reason}` : null;
 		default:
 			return null;
 	}

@@ -2,6 +2,7 @@
  * Alta y edición de usuarios (FR-025, FR-026, FR-029): el rol solo se elige al crear; validación al
  * salir de cada campo con los esquemas compartidos; errores del servidor en cada campo.
  */
+import type { AffectedAppointment } from "@shared/appointments";
 import { ROLE_LABELS, ROLES, type Role } from "@shared/roles";
 import { fieldErrors } from "@shared/schemas/common";
 import { createUserInput, type CreateUserInput, type UpdateUserInput } from "@shared/schemas/users";
@@ -15,6 +16,7 @@ import {
 	type UserDetail,
 } from "../../api/admin";
 import { isApiError } from "../../api/client";
+import { AffectedAppointmentsDialog } from "./AffectedAppointmentsDialog";
 import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { SelectField } from "../../components/SelectField";
@@ -154,6 +156,7 @@ function UserForm({
 	const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
 	const [formError, setFormError] = useState<string | null>(null);
 	const [conflict, setConflict] = useState(false);
+	const [affected, setAffected] = useState<AffectedAppointment[]>();
 
 	const role = values.role as Role;
 	const formId = "formulario-usuario";
@@ -181,8 +184,12 @@ function UserForm({
 		setErrors((current) => ({ ...current, [field]: validate(values, { [field]: true })[field] }));
 	}
 
-	async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+	function handleSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
+		void save();
+	}
+
+	async function save(confirmedAppointmentIds?: string[]) {
 		const parsed = createUserInput.safeParse(toInput(values));
 		if (!parsed.success) {
 			setErrors(fieldErrors(parsed.error) as Partial<Record<FieldName, string>>);
@@ -192,7 +199,7 @@ function UserForm({
 		setFormError(null);
 		try {
 			if (detail) {
-				await update.mutateAsync({ id: detail.id, input: changes(parsed.data, detail) });
+				await update.mutateAsync({ id: detail.id, input: { ...changes(parsed.data, detail), confirmedAppointmentIds } });
 				toast.show("Los datos del usuario se guardaron.");
 			} else {
 				await create.mutateAsync(parsed.data);
@@ -200,6 +207,11 @@ function UserForm({
 			}
 			onClose();
 		} catch (error) {
+			if (isApiError(error, "APPOINTMENTS_AFFECTED")) {
+				setAffected(error.affected);
+				return;
+			}
+			setAffected(undefined);
 			if (isApiError(error, "VERSION_CONFLICT")) {
 				setConflict(true);
 				setFormError(error.message);
@@ -219,6 +231,18 @@ function UserForm({
 		onBlur: () => blur(name),
 		error: errors[name],
 	});
+
+	if (affected) {
+		return (
+			<AffectedAppointmentsDialog
+				affected={affected}
+				fixedReason="El médico cambió de especialidad."
+				loading={pending}
+				onClose={() => setAffected(undefined)}
+				onConfirm={(ids) => void save(ids)}
+			/>
+		);
+	}
 
 	return (
 		<Dialog

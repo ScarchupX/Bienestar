@@ -23,11 +23,11 @@ export async function seedCatalogs(): Promise<void> {
 			"Facultad de Ingeniería de Minas, Geología y Civil",
 		),
 		env.DB.prepare(
-			"INSERT OR IGNORE INTO especialidad (id, name, description, schedule_info, bookable) VALUES (?, ?, ?, ?, ?)",
-		).bind("esp-medicina", "Medicina General", "Consulta general", "Lun–Vie 08:00–18:00", 1),
+			"INSERT OR IGNORE INTO especialidad (id, name, description, schedule_info, bookable, weekdays, opens_minute, closes_minute) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+		).bind("esp-medicina", "Medicina General", "Consulta general", "Lun–Vie 08:00–18:00", 1, 31, 480, 1080),
 		env.DB.prepare(
-			"INSERT OR IGNORE INTO especialidad (id, name, description, schedule_info, bookable) VALUES (?, ?, ?, ?, ?)",
-		).bind("esp-topico", "Tópico de Urgencias", "Atención inmediata", "Todos los días, 24 h, sin cita", 0),
+			"INSERT OR IGNORE INTO especialidad (id, name, description, schedule_info, bookable, weekdays, opens_minute, closes_minute) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+		).bind("esp-topico", "Tópico de Urgencias", "Atención inmediata", "Todos los días, 24 h, sin cita", 0, 127, 0, 1440),
 	]);
 }
 
