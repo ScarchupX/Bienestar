@@ -1,0 +1,13 @@
+node_modules/
+dist/
+build/
+coverage/
+.wrangler/
+package-lock.json
+worker-configuration.d.ts
+migrations/
+seed/seed.sql
+specs/
+.specify/
+.claude/
+docs/

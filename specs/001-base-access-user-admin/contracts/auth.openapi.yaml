@@ -1,0 +1,236 @@
+openapi: 3.1.0
+info:
+  title: Bienestar UNSCH — Acceso y recuperación (CU-01, CU-02)
+  version: 1.0.0
+  description: |
+    Inicio y cierre de sesión (RF02, RF05), recuperación de contraseña y activación de cuenta
+    (RF06, FR-021 a FR-024, FR-027) y cuentas de demostración (FR-008).
+servers:
+  - url: /api/v1
+tags:
+  - name: auth
+paths:
+  /health:
+    get:
+      tags: [auth]
+      summary: Estado del servicio y versión desplegada
+      operationId: getHealth
+      responses:
+        '200':
+          description: Servicio operativo.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, version, environment]
+                properties:
+                  status: { type: string, const: ok }
+                  version: { type: string, examples: [1.0.0] }
+                  environment: { type: string, enum: [local, demo, production] }
+
+  /demo/accounts:
+    get:
+      tags: [auth]
+      summary: Cuentas del panel "Accesos de Prueba" (FR-008)
+      description: Solo existe si DEMO_MODE=true; en cualquier otro caso responde 404.
+      operationId: listDemoAccounts
+      responses:
+        '200':
+          description: Una cuenta ficticia por rol.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accounts]
+                properties:
+                  accounts:
+                    type: array
+                    maxItems: 3
+                    items:
+                      type: object
+                      required: [role, displayName, email, password, detail]
+                      properties:
+                        role: { $ref: './common.openapi.yaml#/components/schemas/Role' }
+                        displayName: { type: string }
+                        email: { type: string, format: email }
+                        password: { type: string, description: Contraseña pública de demostración. }
+                        detail: { type: string, examples: ['Cód. 20990001'] }
+        '404': { $ref: './common.openapi.yaml#/components/responses/NotFound' }
+
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: Iniciar sesión (CU-01, FR-001 a FR-005)
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, description: Se normaliza (trim + minúsculas). }
+                password: { type: string, maxLength: 128 }
+      responses:
+        '200':
+          description: Sesión iniciada. Se emite la cookie de sesión.
+          headers:
+            Set-Cookie:
+              schema: { type: string }
+              description: __Host-bienestar_session=…; HttpOnly; Secure; SameSite=Lax; Path=/
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user, homePath]
+                properties:
+                  user: { $ref: './common.openapi.yaml#/components/schemas/SessionUser' }
+                  homePath:
+                    type: string
+                    description: Página de inicio del rol (FR-005).
+                    examples: [/inicio]
+        '400': { $ref: './common.openapi.yaml#/components/responses/ValidationError' }
+        '401':
+          description: |
+            INVALID_CREDENTIALS. Mismo mensaje para correo inexistente, de otro dominio, contraseña
+            incorrecta o activación pendiente (FR-002).
+          content:
+            application/json:
+              schema: { $ref: './common.openapi.yaml#/components/schemas/Error' }
+        '403':
+          description: |
+            ACCOUNT_SUSPENDED, ACCOUNT_INACTIVE o ACCOUNT_WITHOUT_ROLE; solo después de validar la
+            contraseña (FR-003).
+          content:
+            application/json:
+              schema: { $ref: './common.openapi.yaml#/components/schemas/Error' }
+        '423':
+          description: ACCOUNT_LOCKED, con retryAfterSeconds (FR-004).
+          content:
+            application/json:
+              schema: { $ref: './common.openapi.yaml#/components/schemas/Error' }
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Cerrar sesión e invalidarla (FR-006)
+      operationId: logout
+      security: [{ sessionCookie: [] }]
+      responses:
+        '204':
+          description: Sesión revocada y cookie eliminada.
+        '401': { $ref: './common.openapi.yaml#/components/responses/Unauthenticated' }
+
+  /auth/session:
+    get:
+      tags: [auth]
+      summary: Usuario de la sesión actual
+      operationId: getSession
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Sesión válida; renueva la última actividad (FR-007).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user, homePath]
+                properties:
+                  user: { $ref: './common.openapi.yaml#/components/schemas/SessionUser' }
+                  homePath: { type: string }
+        '401': { $ref: './common.openapi.yaml#/components/responses/Unauthenticated' }
+
+  /auth/password-reset:
+    post:
+      tags: [auth]
+      summary: Solicitar enlace de restablecimiento (FR-021)
+      description: |
+        Siempre responde 202 con el mismo mensaje. Si la cuenta tiene activación pendiente, se
+        envía un enlace de activación. Más de 3 solicitudes por cuenta en una hora no generan
+        correo (research R5).
+      operationId: requestPasswordReset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string }
+      responses:
+        '202':
+          description: Respuesta neutra.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+                    const: Si el correo está registrado, recibirá un enlace para restablecer su contraseña.
+        '400': { $ref: './common.openapi.yaml#/components/responses/ValidationError' }
+
+  /auth/links/verify:
+    post:
+      tags: [auth]
+      summary: Verificar un enlace de activación o restablecimiento antes de mostrar el formulario
+      description: No consume el enlace.
+      operationId: verifyLink
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string, minLength: 43, maxLength: 43 }
+      responses:
+        '200':
+          description: Enlace válido.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [type, email, expiresAt]
+                properties:
+                  type: { type: string, enum: [activation, reset] }
+                  email: { type: string, format: email }
+                  expiresAt: { type: integer, description: ms UTC }
+        '410':
+          description: LINK_INVALID (usado, caducado o reemplazado).
+          content:
+            application/json:
+              schema: { $ref: './common.openapi.yaml#/components/schemas/Error' }
+
+  /auth/set-password:
+    post:
+      tags: [auth]
+      summary: Fijar contraseña con un enlace (activación o restablecimiento) (FR-022, FR-024, FR-027)
+      description: |
+        En un único batch: guarda la contraseña, marca el enlace como usado, fija activated_at si
+        era una activación, levanta el bloqueo, revoca todas las sesiones y registra el evento.
+      operationId: setPassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, password, passwordConfirmation]
+              properties:
+                token: { type: string, minLength: 43, maxLength: 43 }
+                password: { $ref: './common.openapi.yaml#/components/schemas/Password' }
+                passwordConfirmation: { type: string }
+      responses:
+        '204':
+          description: Contraseña fijada; el usuario debe iniciar sesión.
+        '400': { $ref: './common.openapi.yaml#/components/responses/ValidationError' }
+        '410':
+          description: LINK_INVALID.
+          content:
+            application/json:
+              schema: { $ref: './common.openapi.yaml#/components/schemas/Error' }

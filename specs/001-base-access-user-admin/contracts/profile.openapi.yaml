@@ -1,0 +1,156 @@
+openapi: 3.1.0
+info:
+  title: Bienestar UNSCH — Perfil propio (CU-02)
+  version: 1.0.0
+  description: |
+    "Mi Perfil": información personal, seguridad y notificaciones (RF04, FR-016 a FR-020).
+    Todas las rutas operan sobre el usuario de la sesión; no aceptan identificadores de usuario.
+servers:
+  - url: /api/v1
+tags:
+  - name: profile
+security:
+  - sessionCookie: []
+paths:
+  /me/profile:
+    get:
+      tags: [profile]
+      summary: Ver el perfil propio
+      operationId: getMyProfile
+      responses:
+        '200':
+          description: Perfil del usuario autenticado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Profile' }
+        '401': { $ref: './common.openapi.yaml#/components/responses/Unauthenticated' }
+    patch:
+      tags: [profile]
+      summary: Editar el teléfono de contacto (FR-016)
+      description: Los datos institucionales solo los modifica el administrador.
+      operationId: updateMyProfile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone]
+              additionalProperties: false
+              properties:
+                phone:
+                  type: [string, 'null']
+                  pattern: '^9\d{8}$'
+      responses:
+        '200':
+          description: Perfil actualizado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Profile' }
+        '400': { $ref: './common.openapi.yaml#/components/responses/ValidationError' }
+        '401': { $ref: './common.openapi.yaml#/components/responses/Unauthenticated' }
+
+  /me/password:
+    post:
+      tags: [profile]
+      summary: Cambiar la contraseña propia (FR-017, FR-018)
+      description: Actualiza la contraseña y revoca las demás sesiones del usuario; la actual sigue válida.
+      operationId: changeMyPassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword, newPasswordConfirmation]
+              properties:
+                currentPassword: { type: string, maxLength: 128 }
+                newPassword: { $ref: './common.openapi.yaml#/components/schemas/Password' }
+                newPasswordConfirmation: { type: string }
+      responses:
+        '204':
+          description: Contraseña cambiada.
+        '400':
+          description: VALIDATION_ERROR o CURRENT_PASSWORD_INCORRECT (con fields).
+          content:
+            application/json:
+              schema: { $ref: './common.openapi.yaml#/components/schemas/Error' }
+        '401': { $ref: './common.openapi.yaml#/components/responses/Unauthenticated' }
+
+  /me/notification-preferences:
+    get:
+      tags: [profile]
+      summary: Ver las preferencias de aviso por correo (FR-019)
+      operationId: getMyNotificationPreferences
+      responses:
+        '200':
+          description: Una entrada por tipo de notificación.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationPreferences' }
+        '401': { $ref: './common.openapi.yaml#/components/responses/Unauthenticated' }
+    put:
+      tags: [profile]
+      summary: Guardar las preferencias de aviso por correo (FR-019)
+      operationId: replaceMyNotificationPreferences
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NotificationPreferences' }
+      responses:
+        '200':
+          description: Preferencias guardadas.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationPreferences' }
+        '400': { $ref: './common.openapi.yaml#/components/responses/ValidationError' }
+        '401': { $ref: './common.openapi.yaml#/components/responses/Unauthenticated' }
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-bienestar_session
+  schemas:
+    Profile:
+      type: object
+      required: [id, email, role, firstNames, lastNames, dni, phone, passwordChangedAt]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        role: { $ref: './common.openapi.yaml#/components/schemas/Role' }
+        firstNames: { type: string }
+        lastNames: { type: string }
+        dni: { type: string }
+        phone: { type: [string, 'null'] }
+        studentCode: { type: string, description: Solo estudiantes. }
+        school: { type: string, description: Solo estudiantes. }
+        cmp: { type: string, description: Solo médicos. }
+        specialty: { type: string, description: Solo médicos. }
+        position: { type: string, description: Solo administradores. }
+        passwordChangedAt:
+          type: [integer, 'null']
+          description: ms UTC de la última activación, restablecimiento o cambio (FR-017).
+    NotificationPreferences:
+      type: object
+      required: [preferences]
+      properties:
+        preferences:
+          type: array
+          minItems: 5
+          maxItems: 5
+          items:
+            type: object
+            required: [type, emailEnabled]
+            properties:
+              type:
+                type: string
+                enum:
+                  - appointment_booked
+                  - appointment_cancelled
+                  - appointment_rescheduled
+                  - appointment_reminder
+                  - penalty
+              emailEnabled: { type: boolean }

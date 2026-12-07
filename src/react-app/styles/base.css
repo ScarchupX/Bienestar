@@ -1,0 +1,37 @@
+/* Estilos base y accesibilidad (constitución VI, WCAG 2.1 AA). */
+@layer base {
+	html {
+		font-family: var(--font-sans);
+		font-size: 16px;
+		color: var(--color-texto);
+		background-color: var(--color-fondo);
+	}
+
+	h1,
+	h2,
+	h3,
+	h4 {
+		font-family: var(--font-serif);
+		font-weight: 650;
+	}
+
+	/* Foco visible en todo control: 2 px guinda-700, separado 2 px. */
+	:focus-visible {
+		outline: 2px solid var(--color-guinda-700);
+		outline-offset: 2px;
+	}
+
+	/* Sobre fondos guinda el anillo se ve en blanco. */
+	.sobre-guinda :focus-visible {
+		outline-color: var(--color-blanco);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		*,
+		*::before,
+		*::after {
+			animation-duration: 0.01ms !important;
+			transition-duration: 0.01ms !important;
+		}
+	}
+}

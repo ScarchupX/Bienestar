@@ -1,0 +1,440 @@
+openapi: 3.1.0
+info:
+  title: Bienestar UNSCH — Administración de usuarios (CU-03)
+  version: 1.0.0
+  description: |
+    Gestión de usuarios, roles y estados (RF01, RF03, FR-025 a FR-034a), bandeja de correo
+    simulada (FR-023) y catálogos. Solo para el rol admin; los demás reciben 403 FORBIDDEN.
+servers:
+  - url: /api/v1
+tags:
+  - name: users
+  - name: outbox
+security:
+  - sessionCookie: []
+paths:
+  /admin/catalogs:
+    get:
+      tags: [users]
+      summary: Especialidades y escuelas profesionales para los formularios
+      operationId: getCatalogs
+      responses:
+        '200':
+          description: Catálogos.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [specialties, schools]
+                properties:
+                  specialties:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, bookable]
+                      properties:
+                        id: { type: string }
+                        name: { type: string }
+                        bookable: { type: boolean }
+                  schools:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, faculty]
+                      properties:
+                        id: { type: string }
+                        name: { type: string }
+                        faculty: { type: string }
+        '401': { $ref: './common.openapi.yaml#/components/responses/Unauthenticated' }
+        '403': { $ref: './common.openapi.yaml#/components/responses/Forbidden' }
+
+  /admin/users:
+    get:
+      tags: [users]
+      summary: Listar y buscar usuarios (FR-028)
+      operationId: listUsers
+      parameters:
+        - name: role
+          in: query
+          description: Pestaña activa; sin valor = Todos.
+          schema: { $ref: './common.openapi.yaml#/components/schemas/Role' }
+        - name: q
+          in: query
+          description: DNI, código (estudiante o CMP) o apellido; búsqueda por prefijo.
+          schema: { type: string, minLength: 1, maxLength: 60 }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+      responses:
+        '200':
+          description: Página de 10 usuarios y conteos por pestaña (con el filtro q aplicado).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, meta, counts]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/UserRow' }
+                  meta: { $ref: './common.openapi.yaml#/components/schemas/PageMeta' }
+                  counts:
+                    type: object
+                    required: [all, student, doctor, admin]
+                    properties:
+                      all: { type: integer }
+                      student: { type: integer }
+                      doctor: { type: integer }
+                      admin: { type: integer }
+        '400': { $ref: './common.openapi.yaml#/components/responses/ValidationError' }
+        '401': { $ref: './common.openapi.yaml#/components/responses/Unauthenticated' }
+        '403': { $ref: './common.openapi.yaml#/components/responses/Forbidden' }
+    post:
+      tags: [users]
+      summary: Crear usuario y enviar enlace de activación (FR-025 a FR-027)
+      operationId: createUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateUserInput' }
+      responses:
+        '201':
+          description: Usuario creado con activación pendiente.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserDetail' }
+        '400': { $ref: './common.openapi.yaml#/components/responses/ValidationError' }
+        '401': { $ref: './common.openapi.yaml#/components/responses/Unauthenticated' }
+        '403': { $ref: './common.openapi.yaml#/components/responses/Forbidden' }
+        '409':
+          description: DUPLICATE_VALUE (correo, DNI, código o CMP), con fields.
+          content:
+            application/json:
+              schema: { $ref: './common.openapi.yaml#/components/schemas/Error' }
+
+  /admin/users/{id}:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      tags: [users]
+      summary: Ver un usuario
+      operationId: getUser
+      responses:
+        '200':
+          description: Detalle del usuario.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserDetail' }
+        '401': { $ref: './common.openapi.yaml#/components/responses/Unauthenticated' }
+        '403': { $ref: './common.openapi.yaml#/components/responses/Forbidden' }
+        '404': { $ref: './common.openapi.yaml#/components/responses/NotFound' }
+    patch:
+      tags: [users]
+      summary: Editar un usuario (FR-029); el rol no se puede cambiar
+      operationId: updateUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateUserInput' }
+      responses:
+        '200':
+          description: Usuario actualizado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserDetail' }
+        '400': { $ref: './common.openapi.yaml#/components/responses/ValidationError' }
+        '401': { $ref: './common.openapi.yaml#/components/responses/Unauthenticated' }
+        '403': { $ref: './common.openapi.yaml#/components/responses/Forbidden' }
+        '404': { $ref: './common.openapi.yaml#/components/responses/NotFound' }
+        '409':
+          description: DUPLICATE_VALUE o VERSION_CONFLICT.
+          content:
+            application/json:
+              schema: { $ref: './common.openapi.yaml#/components/schemas/Error' }
+
+  /admin/users/{id}/status:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    post:
+      tags: [users]
+      summary: Cambiar el estado (FR-030, FR-031)
+      description: Pasar a suspended o inactive exige motivo y revoca las sesiones del usuario.
+      operationId: changeUserStatus
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status, version]
+              properties:
+                status: { $ref: './common.openapi.yaml#/components/schemas/UserStatus' }
+                reason:
+                  type: string
+                  minLength: 5
+                  maxLength: 300
+                  description: Obligatorio si status es suspended o inactive.
+                version: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Estado actualizado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserDetail' }
+        '400': { $ref: './common.openapi.yaml#/components/responses/ValidationError' }
+        '401': { $ref: './common.openapi.yaml#/components/responses/Unauthenticated' }
+        '403': { $ref: './common.openapi.yaml#/components/responses/Forbidden' }
+        '404': { $ref: './common.openapi.yaml#/components/responses/NotFound' }
+        '409':
+          description: VERSION_CONFLICT, SELF_STATUS_CHANGE_FORBIDDEN o LAST_ACTIVE_ADMIN.
+          content:
+            application/json:
+              schema: { $ref: './common.openapi.yaml#/components/schemas/Error' }
+
+  /admin/users/{id}/activation-link:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    post:
+      tags: [users]
+      summary: Reenviar el enlace de activación (FR-027)
+      description: Invalida el enlace anterior. Si el usuario ya está activado, responde 409.
+      operationId: resendActivationLink
+      responses:
+        '202':
+          description: Enlace enviado (o dejado en la bandeja simulada).
+        '401': { $ref: './common.openapi.yaml#/components/responses/Unauthenticated' }
+        '403': { $ref: './common.openapi.yaml#/components/responses/Forbidden' }
+        '404': { $ref: './common.openapi.yaml#/components/responses/NotFound' }
+        '409':
+          description: ALREADY_ACTIVATED.
+          content:
+            application/json:
+              schema: { $ref: './common.openapi.yaml#/components/schemas/Error' }
+
+  /admin/users/{id}/reset-link:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    post:
+      tags: [users]
+      summary: Enviar un enlace de restablecimiento a un usuario (FR-032)
+      operationId: sendResetLink
+      responses:
+        '202':
+          description: Enlace enviado (o dejado en la bandeja simulada).
+        '401': { $ref: './common.openapi.yaml#/components/responses/Unauthenticated' }
+        '403': { $ref: './common.openapi.yaml#/components/responses/Forbidden' }
+        '404': { $ref: './common.openapi.yaml#/components/responses/NotFound' }
+
+  /admin/users/{id}/security-events:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      tags: [users]
+      summary: Historial de eventos de seguridad de un usuario (FR-034a)
+      operationId: listUserSecurityEvents
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+      responses:
+        '200':
+          description: Eventos del más reciente al más antiguo.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, meta]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, type, typeLabel, occurredAt, actor, detail]
+                      properties:
+                        id: { type: string }
+                        type: { type: string, examples: [USER_STATUS_CHANGED] }
+                        typeLabel: { type: string, examples: [Cambio de estado] }
+                        occurredAt: { type: integer, description: ms UTC }
+                        actor:
+                          type: [object, 'null']
+                          properties:
+                            id: { type: string }
+                            fullName: { type: string }
+                        detail: { type: [string, 'null'], description: Texto en español sin datos sensibles. }
+                  meta: { $ref: './common.openapi.yaml#/components/schemas/PageMeta' }
+        '401': { $ref: './common.openapi.yaml#/components/responses/Unauthenticated' }
+        '403': { $ref: './common.openapi.yaml#/components/responses/Forbidden' }
+        '404': { $ref: './common.openapi.yaml#/components/responses/NotFound' }
+
+  /admin/outbox:
+    get:
+      tags: [outbox]
+      summary: Listar la bandeja de correo simulada (FR-023), sin cuerpos
+      operationId: listOutbox
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+      responses:
+        '200':
+          description: Mensajes del más reciente al más antiguo.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, meta]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, toEmail, subject, containsLink, createdAt]
+                      properties:
+                        id: { type: string }
+                        toEmail: { type: string }
+                        subject: { type: string }
+                        containsLink: { type: boolean }
+                        createdAt: { type: integer }
+                  meta: { $ref: './common.openapi.yaml#/components/schemas/PageMeta' }
+        '401': { $ref: './common.openapi.yaml#/components/responses/Unauthenticated' }
+        '403': { $ref: './common.openapi.yaml#/components/responses/Forbidden' }
+
+  /admin/outbox/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [outbox]
+      summary: Abrir un mensaje de la bandeja simulada
+      description: Si el mensaje contiene un enlace, registra OUTBOX_MESSAGE_OPENED (FR-023, FR-034).
+      operationId: getOutboxMessage
+      responses:
+        '200':
+          description: Mensaje completo.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, toEmail, subject, bodyText, containsLink, createdAt]
+                properties:
+                  id: { type: string }
+                  toEmail: { type: string }
+                  subject: { type: string }
+                  bodyText: { type: string }
+                  containsLink: { type: boolean }
+                  createdAt: { type: integer }
+        '401': { $ref: './common.openapi.yaml#/components/responses/Unauthenticated' }
+        '403': { $ref: './common.openapi.yaml#/components/responses/Forbidden' }
+        '404': { $ref: './common.openapi.yaml#/components/responses/NotFound' }
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-bienestar_session
+  parameters:
+    UserId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  schemas:
+    UserRow:
+      type: object
+      description: Fila de la tabla de usuarios (US2-1).
+      required: [id, fullName, initials, email, dni, code, role, roleLabel, affiliation, status, activationPending, version]
+      properties:
+        id: { type: string, format: uuid }
+        fullName: { type: string, examples: ['QUISPE HUAMÁN, JUAN CARLOS'] }
+        initials: { type: string }
+        email: { type: string }
+        dni: { type: string }
+        code:
+          type: [string, 'null']
+          description: Código de estudiante o CMP; null para administradores.
+        role: { $ref: './common.openapi.yaml#/components/schemas/Role' }
+        roleLabel: { type: string }
+        affiliation:
+          type: object
+          description: Columna "Escuela / Especialidad".
+          required: [title]
+          properties:
+            title: { type: string }
+            subtitle: { type: [string, 'null'] }
+        status: { $ref: './common.openapi.yaml#/components/schemas/UserStatus' }
+        activationPending: { type: boolean }
+        version: { type: integer }
+    UserDetail:
+      allOf:
+        - $ref: '#/components/schemas/UserRow'
+        - type: object
+          required: [firstNames, lastNames, phone, statusReason, statusChangedAt, createdAt]
+          properties:
+            firstNames: { type: string }
+            lastNames: { type: string }
+            phone: { type: [string, 'null'] }
+            statusReason: { type: [string, 'null'] }
+            statusChangedAt: { type: [integer, 'null'] }
+            createdAt: { type: integer }
+            studentCode: { type: string }
+            schoolId: { type: string }
+            cmp: { type: string }
+            specialtyId: { type: string }
+            position: { type: string }
+    CommonUserFields:
+      type: object
+      required: [firstNames, lastNames, dni, email]
+      properties:
+        firstNames: { type: string, minLength: 1, maxLength: 80 }
+        lastNames: { type: string, minLength: 1, maxLength: 80 }
+        dni: { type: string, pattern: '^\d{8}$' }
+        email: { $ref: './common.openapi.yaml#/components/schemas/InstitutionalEmail' }
+        phone: { type: [string, 'null'], pattern: '^9\d{8}$' }
+    CreateUserInput:
+      oneOf:
+        - allOf:
+            - $ref: '#/components/schemas/CommonUserFields'
+            - type: object
+              required: [role, studentCode, schoolId]
+              properties:
+                role: { const: student }
+                studentCode: { type: string, pattern: '^\d{8}$' }
+                schoolId: { type: string }
+        - allOf:
+            - $ref: '#/components/schemas/CommonUserFields'
+            - type: object
+              required: [role, cmp, specialtyId]
+              properties:
+                role: { const: doctor }
+                cmp: { type: string, pattern: '^\d{4,6}$' }
+                specialtyId: { type: string }
+        - allOf:
+            - $ref: '#/components/schemas/CommonUserFields'
+            - type: object
+              required: [role, position]
+              properties:
+                role: { const: admin }
+                position: { type: string, minLength: 2, maxLength: 80 }
+      discriminator:
+        propertyName: role
+    UpdateUserInput:
+      type: object
+      required: [version]
+      description: Campos editables según el rol; role no se acepta.
+      properties:
+        version: { type: integer, minimum: 1 }
+        firstNames: { type: string, minLength: 1, maxLength: 80 }
+        lastNames: { type: string, minLength: 1, maxLength: 80 }
+        dni: { type: string, pattern: '^\d{8}$' }
+        email: { $ref: './common.openapi.yaml#/components/schemas/InstitutionalEmail' }
+        phone: { type: [string, 'null'], pattern: '^9\d{8}$' }
+        studentCode: { type: string, pattern: '^\d{8}$' }
+        schoolId: { type: string }
+        cmp: { type: string, pattern: '^\d{4,6}$' }
+        specialtyId: { type: string }
+        position: { type: string, minLength: 2, maxLength: 80 }

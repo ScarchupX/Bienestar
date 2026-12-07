@@ -1,0 +1,3 @@
+# Copiar a .dev.vars (ignorado por Git). Sin secretos reales (constitución IV).
+APP_ENV=local
+DEMO_MODE=true

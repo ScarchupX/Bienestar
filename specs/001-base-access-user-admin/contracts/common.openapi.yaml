@@ -1,0 +1,98 @@
+openapi: 3.1.0
+info:
+  title: Bienestar UNSCH — componentes compartidos
+  version: 1.0.0
+  description: Esquemas y respuestas reutilizados por auth, profile y users (feature 001).
+paths: {}
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-bienestar_session
+  schemas:
+    Role:
+      type: string
+      enum: [student, doctor, admin]
+    UserStatus:
+      type: string
+      enum: [active, suspended, inactive]
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              examples: [VALIDATION_ERROR]
+            message:
+              type: string
+              description: Mensaje para el usuario, en español (Perú).
+              examples: [Revisa los campos marcados.]
+            fields:
+              type: object
+              description: Mensaje por campo; solo en errores de validación o duplicados.
+              additionalProperties:
+                type: string
+            retryAfterSeconds:
+              type: integer
+              description: Solo en ACCOUNT_LOCKED.
+    SessionUser:
+      type: object
+      description: Datos mínimos del usuario autenticado para la estructura común (FR-013).
+      required: [id, email, role, firstNames, lastNames, initials, roleLabel]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        role: { $ref: '#/components/schemas/Role' }
+        roleLabel:
+          type: string
+          description: Etiqueta en español del rol.
+          examples: [Estudiante]
+        firstNames: { type: string }
+        lastNames: { type: string }
+        initials: { type: string, examples: [DA] }
+        subtitle:
+          type: [string, 'null']
+          description: Escuela profesional, especialidad o cargo, según el rol.
+    PageMeta:
+      type: object
+      required: [page, pageSize, total, totalPages]
+      properties:
+        page: { type: integer, minimum: 1 }
+        pageSize: { type: integer, const: 10 }
+        total: { type: integer, minimum: 0 }
+        totalPages: { type: integer, minimum: 0 }
+    Password:
+      type: string
+      minLength: 8
+      maxLength: 128
+      description: Al menos una letra y un número (FR-018).
+    InstitutionalEmail:
+      type: string
+      format: email
+      pattern: '@unsch\.edu\.pe$'
+  responses:
+    ValidationError:
+      description: Datos inválidos (VALIDATION_ERROR).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthenticated:
+      description: Sin sesión válida (UNAUTHENTICATED).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: Rol no autorizado (FORBIDDEN) u origen no verificado (CSRF_REJECTED).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Recurso inexistente (NOT_FOUND).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }

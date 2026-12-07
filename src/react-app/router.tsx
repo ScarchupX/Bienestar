@@ -1,0 +1,71 @@
+/** Rutas de la SPA (FR-005, FR-011, FR-012). Las páginas pendientes se reemplazan en cada historia. */
+import { createBrowserRouter, Navigate, redirect, type LoaderFunctionArgs, type RouteObject } from "react-router";
+import { ApiError } from "./api/client";
+import { queryClient } from "./api/queryClient";
+import { sessionQuery } from "./api/session";
+import { ProtectedLayout, type RouteHandle } from "./layout/ProtectedLayout";
+import { AdminPanelPage } from "./pages/AdminPanelPage";
+import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
+import { HomePage } from "./pages/HomePage";
+import { LoginPage } from "./pages/LoginPage";
+import { NotFoundPage } from "./pages/NotFoundPage";
+import { ProfilePage } from "./pages/ProfilePage";
+import { SetPasswordPage } from "./pages/SetPasswordPage";
+
+/** Ruta de login con la página pedida en `next` (y el aviso, si la sesión terminó por estado). */
+export function loginPathFor(url: URL, aviso?: string): string {
+	const params = new URLSearchParams();
+	const next = `${url.pathname}${url.search}`;
+	if (next !== "/" && next !== "/inicio") params.set("next", next);
+	if (aviso) params.set("aviso", aviso);
+	const query = params.toString();
+	return query ? `/login?${query}` : "/login";
+}
+
+/** Sin sesión válida redirige al login conservando la ruta pedida (FR-005, CHK008). */
+export async function protectedLoader({ request }: LoaderFunctionArgs) {
+	try {
+		return await queryClient.ensureQueryData(sessionQuery);
+	} catch (error) {
+		if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+			queryClient.clear();
+			const aviso = error.code === "UNAUTHENTICATED" ? undefined : error.code;
+			throw redirect(loginPathFor(new URL(request.url), aviso));
+		}
+		throw error;
+	}
+}
+
+/** Si ya hay sesión, el login y la raíz llevan a la página de inicio. */
+async function publicLoader() {
+	const session = queryClient.getQueryData(sessionQuery.queryKey);
+	return session ? redirect(session.homePath) : null;
+}
+
+const handle = (value: RouteHandle) => value;
+
+export const routes: RouteObject[] = [
+	{ path: "/login", element: <LoginPage />, loader: publicLoader },
+	{ path: "/recuperar", element: <ForgotPasswordPage /> },
+	{ path: "/activar", element: <SetPasswordPage mode="activation" /> },
+	{ path: "/restablecer", element: <SetPasswordPage mode="reset" /> },
+	{
+		id: "protected",
+		element: <ProtectedLayout />,
+		loader: protectedLoader,
+		shouldRevalidate: () => false,
+		children: [
+			{ path: "/", element: <Navigate to="/inicio" replace /> },
+			{ path: "/inicio", element: <HomePage />, handle: handle({ crumb: "Inicio" }) },
+			{ path: "/perfil", element: <ProfilePage />, handle: handle({ crumb: "Mi Perfil" }) },
+			{
+				path: "/admin",
+				element: <AdminPanelPage />,
+				handle: handle({ crumb: "Panel Administrativo", roles: ["admin"] }),
+			},
+			{ path: "*", element: <NotFoundPage />, handle: handle({ crumb: "Página no encontrada" }) },
+		],
+	},
+];
+
+export const router = createBrowserRouter(routes);
