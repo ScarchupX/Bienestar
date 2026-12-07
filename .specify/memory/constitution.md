@@ -81,6 +81,10 @@ fuga o un acceso indebido es el riesgo más grave del proyecto.
 - Las fechas y horas DEBEN guardarse en UTC y mostrarse en `America/Lima`; los cálculos
   de negocio que dependen del calendario (anticipación de 24 h, tolerancia de 10 min,
   vigencia de penalidades) DEBEN evaluarse en `America/Lima`.
+- Las reglas recurrentes de calendario no son instantes: los días de la semana y la hora del día
+  de las plantillas de horario y de la atención de cada especialidad DEBEN guardarse en hora
+  civil de `America/Lima`, y convertirse a UTC al generar instantes con una única utilidad
+  probada. Todo instante (bloques, citas, vigencias, cierres, auditoría) sigue en UTC.
 - Los conflictos de concurrencia DEBEN responderse con un error explícito en español
   (p. ej. HTTP 409), nunca resolverse en silencio.
 
@@ -204,5 +208,6 @@ Cada feature recorre, en este orden: `/speckit.specify` → `/speckit.clarify` �
 | Versión | Fecha | Motivo |
 |---|---|---|
 | 1.0.0 | 2026-12-06 | Ratificación inicial: principios I–IX, fuentes de verdad, puertas de calidad y gobernanza. |
+| 1.0.1 | 2026-12-07 | Aclaración del principio V: las reglas recurrentes de calendario se guardan en hora civil de Lima (hallazgo C1 del análisis de la feature 002). |
 
-**Versión**: 1.0.0 | **Ratificada**: 2026-12-06 | **Última enmienda**: 2026-12-06
+**Versión**: 1.0.1 | **Ratificada**: 2026-12-06 | **Última enmienda**: 2026-12-07
