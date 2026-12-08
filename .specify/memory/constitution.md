@@ -144,6 +144,8 @@ entiendan y puedan mantener.
 - El despliegue a producción DEBE ocurrir automáticamente al hacer merge en `main`,
   incluidas las migraciones de D1; no hay despliegues manuales a producción salvo el
   primer aprovisionamiento.
+- Hasta la Fase 3 (primer despliegue), el despliegue automático no es exigible. El CI mínimo
+  (`npm run check` en cada PR) rige desde la feature 003.
 
 **Razón:** el historial de ramas y PR es evidencia del proceso SDD, y el despliegue
 automático mantiene la versión publicada igual a la aprobada.
@@ -209,5 +211,6 @@ Cada feature recorre, en este orden: `/speckit.specify` → `/speckit.clarify` �
 |---|---|---|
 | 1.0.0 | 2026-12-06 | Ratificación inicial: principios I–IX, fuentes de verdad, puertas de calidad y gobernanza. |
 | 1.0.1 | 2026-12-07 | Aclaración del principio V: las reglas recurrentes de calendario se guardan en hora civil de Lima (hallazgo C1 del análisis de la feature 002). |
+| 1.1.0 | 2026-12-08 | Principio IX: el despliegue automático se exige desde la Fase 3 y el CI mínimo desde la feature 003 (hallazgo C1 del análisis de la feature 003). |
 
-**Versión**: 1.0.1 | **Ratificada**: 2026-12-06 | **Última enmienda**: 2026-12-07
+**Versión**: 1.1.0 | **Ratificada**: 2026-12-06 | **Última enmienda**: 2026-12-08
