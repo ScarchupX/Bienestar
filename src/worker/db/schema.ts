@@ -12,6 +12,7 @@ import {
 	primaryKey,
 	sqliteTable,
 	text,
+	unique,
 } from "drizzle-orm/sqlite-core";
 
 export const usuario = sqliteTable(
@@ -363,6 +364,10 @@ export const cita = sqliteTable(
 		cancelReason: text("cancel_reason"),
 		cancelLate: integer("cancel_late"),
 		cancelCounts: integer("cancel_counts"),
+		/** Feature 003: sin CHECK para no recrear la tabla en la migración. */
+		arrivedAt: integer("arrived_at"),
+		arrivalLate: integer("arrival_late").notNull().default(0),
+		noShowAt: integer("no_show_at"),
 		version: integer("version").notNull().default(1),
 		createdAt: integer("created_at").notNull(),
 		updatedAt: integer("updated_at").notNull(),
@@ -439,6 +444,312 @@ export const guardiaOperacion = sqliteTable(
 	"guardia_operacion",
 	{ ok: integer("ok").notNull() },
 	(table) => [check("guardia_ok_check", sql`${table.ok} = 1`)],
+);
+
+/* Feature 003: atención, historial clínico y recetas (data-model.md). */
+
+export const historialClinico = sqliteTable("historial_clinico", {
+	estudianteId: text("estudiante_id")
+		.primaryKey()
+		.references(() => estudiante.usuarioId),
+	number: text("number").notNull().unique(),
+	createdAt: integer("created_at").notNull(),
+});
+
+export const antecedente = sqliteTable(
+	"antecedente",
+	{
+		estudianteId: text("estudiante_id")
+			.primaryKey()
+			.references(() => historialClinico.estudianteId),
+		bloodType: text("blood_type"),
+		allergies: text("allergies"),
+		clinicalRisk: text("clinical_risk"),
+		riskNote: text("risk_note"),
+		vaccination: text("vaccination"),
+		vaccinationNote: text("vaccination_note"),
+		version: integer("version").notNull().default(1),
+		updatedAt: integer("updated_at"),
+		updatedBy: text("updated_by").references(() => usuario.id),
+	},
+	(t) => [
+		check("antecedente_blood_check", sql`${t.bloodType} IS NULL OR ${t.bloodType} IN ('A+','A-','B+','B-','AB+','AB-','O+','O-')`),
+		check("antecedente_risk_check", sql`${t.clinicalRisk} IS NULL OR ${t.clinicalRisk} IN ('low','moderate','high')`),
+		check("antecedente_vaccination_check", sql`${t.vaccination} IS NULL OR ${t.vaccination} IN ('complete','incomplete')`),
+		check(
+			"antecedente_length_check",
+			sql`length(coalesce(${t.allergies}, '')) <= 500 AND length(coalesce(${t.riskNote}, '')) <= 200 AND length(coalesce(${t.vaccinationNote}, '')) <= 200`,
+		),
+	],
+);
+
+export const consulta = sqliteTable(
+	"consulta",
+	{
+		id: text("id").primaryKey(),
+		citaId: text("cita_id")
+			.notNull()
+			.unique()
+			.references(() => cita.id),
+		estudianteId: text("estudiante_id")
+			.notNull()
+			.references(() => estudiante.usuarioId),
+		medicoId: text("medico_id")
+			.notNull()
+			.references(() => medico.usuarioId),
+		appointmentStartsAt: integer("appointment_starts_at").notNull(),
+		registeredAt: integer("registered_at").notNull(),
+		lateRecord: integer("late_record").notNull(),
+		symptoms: text("symptoms").notNull(),
+		physicalExam: text("physical_exam"),
+		observations: text("observations").notNull(),
+	},
+	(t) => [
+		check("consulta_late_check", sql`${t.lateRecord} IN (0,1)`),
+		check(
+			"consulta_text_check",
+			sql`length(${t.symptoms}) BETWEEN 1 AND 2000 AND length(${t.observations}) BETWEEN 1 AND 2000 AND length(coalesce(${t.physicalExam}, '')) <= 2000`,
+		),
+		index("consulta_estudiante_idx").on(t.estudianteId, t.appointmentStartsAt),
+		index("consulta_medico_idx").on(t.medicoId, t.estudianteId),
+	],
+);
+
+const consultaRef = () =>
+	text("consulta_id")
+		.notNull()
+		.references(() => consulta.id);
+
+export const signosVitales = sqliteTable(
+	"signos_vitales",
+	{
+		consultaId: consultaRef().primaryKey(),
+		bpSystolic: integer("bp_systolic"),
+		bpDiastolic: integer("bp_diastolic"),
+		heartRate: integer("heart_rate"),
+		respiratoryRate: integer("respiratory_rate"),
+		temperatureTenths: integer("temperature_tenths"),
+		oxygenSaturation: integer("oxygen_saturation"),
+		weightTenths: integer("weight_tenths"),
+		heightCm: integer("height_cm"),
+	},
+	(t) => [
+		check(
+			"signos_ranges_check",
+			sql`coalesce(${t.bpSystolic} BETWEEN 60 AND 250, 1) AND coalesce(${t.bpDiastolic} BETWEEN 30 AND 150, 1)
+				AND coalesce(${t.heartRate} BETWEEN 30 AND 220, 1) AND coalesce(${t.respiratoryRate} BETWEEN 5 AND 60, 1)
+				AND coalesce(${t.temperatureTenths} BETWEEN 340 AND 430, 1) AND coalesce(${t.oxygenSaturation} BETWEEN 50 AND 100, 1)
+				AND coalesce(${t.weightTenths} BETWEEN 200 AND 3000, 1) AND coalesce(${t.heightCm} BETWEEN 100 AND 230, 1)`,
+		),
+		check(
+			"signos_pressure_check",
+			sql`(${t.bpSystolic} IS NULL) = (${t.bpDiastolic} IS NULL) AND coalesce(${t.bpSystolic} > ${t.bpDiastolic}, 1)`,
+		),
+	],
+);
+
+export const codigoCie10 = sqliteTable("codigo_cie10", {
+	code: text("code").primaryKey(),
+	description: text("description").notNull(),
+	searchText: text("search_text").notNull(),
+});
+
+export const diagnostico = sqliteTable(
+	"diagnostico",
+	{
+		consultaId: consultaRef(),
+		rank: text("rank").notNull(),
+		code: text("code")
+			.notNull()
+			.references(() => codigoCie10.code),
+		description: text("description").notNull(),
+		type: text("type").notNull(),
+	},
+	(t) => [
+		primaryKey({ columns: [t.consultaId, t.rank] }),
+		unique("diagnostico_code_unique").on(t.consultaId, t.code),
+		check("diagnostico_rank_check", sql`${t.rank} IN ('primary','secondary')`),
+		check("diagnostico_type_check", sql`${t.type} IN ('presumptive','definitive')`),
+	],
+);
+
+export const tratamiento = sqliteTable(
+	"tratamiento",
+	{
+		consultaId: consultaRef().primaryKey(),
+		instructions: text("instructions"),
+		durationDays: integer("duration_days"),
+	},
+	(t) => [
+		check(
+			"tratamiento_check",
+			sql`length(coalesce(${t.instructions}, '')) <= 2000 AND coalesce(${t.durationDays} BETWEEN 1 AND 365, 1)`,
+		),
+	],
+);
+
+export const medicamento = sqliteTable(
+	"medicamento",
+	{
+		id: text("id").primaryKey(),
+		code: text("code").notNull().unique(),
+		name: text("name").notNull(),
+		presentation: text("presentation").notNull(),
+		stock: integer("stock").notNull(),
+		minStock: integer("min_stock").notNull(),
+		lot: text("lot").notNull(),
+		/** Instante en que deja de ser válido. */
+		expiresAt: integer("expires_at").notNull(),
+	},
+	(t) => [check("medicamento_stock_check", sql`${t.stock} >= 0 AND ${t.minStock} >= 0`)],
+);
+
+export const receta = sqliteTable(
+	"receta",
+	{
+		id: text("id").primaryKey(),
+		code: text("code").notNull().unique(),
+		consultaId: consultaRef(),
+		estudianteId: text("estudiante_id")
+			.notNull()
+			.references(() => estudiante.usuarioId),
+		medicoId: text("medico_id")
+			.notNull()
+			.references(() => medico.usuarioId),
+		kind: text("kind").notNull(),
+		requestId: text("request_id").unique(),
+		issuedAt: integer("issued_at").notNull(),
+		annulledAt: integer("annulled_at"),
+		annulReason: text("annul_reason"),
+	},
+	(t) => [
+		check("receta_kind_check", sql`${t.kind} IN ('primary','complementary')`),
+		check(
+			"receta_annul_check",
+			sql`(${t.annulledAt} IS NULL) = (${t.annulReason} IS NULL) AND coalesce(length(${t.annulReason}) BETWEEN 5 AND 200, 1)`,
+		),
+		index("receta_estudiante_idx").on(t.estudianteId, t.issuedAt),
+		index("receta_consulta_idx").on(t.consultaId),
+	],
+);
+
+export const detalleReceta = sqliteTable(
+	"detalle_receta",
+	{
+		recetaId: text("receta_id")
+			.notNull()
+			.references(() => receta.id),
+		position: integer("position").notNull(),
+		medicamentoId: text("medicamento_id")
+			.notNull()
+			.references(() => medicamento.id),
+		medicationName: text("medication_name").notNull(),
+		presentation: text("presentation").notNull(),
+		dose: text("dose").notNull(),
+		frequency: text("frequency").notNull(),
+		duration: text("duration").notNull(),
+		quantity: integer("quantity").notNull(),
+	},
+	(t) => [
+		primaryKey({ columns: [t.recetaId, t.position] }),
+		unique("detalle_medicamento_unique").on(t.recetaId, t.medicamentoId),
+		check("detalle_position_check", sql`${t.position} BETWEEN 1 AND 10`),
+		check(
+			"detalle_text_check",
+			sql`length(${t.dose}) BETWEEN 1 AND 100 AND length(${t.frequency}) BETWEEN 1 AND 100 AND length(${t.duration}) BETWEEN 1 AND 100`,
+		),
+		check("detalle_quantity_check", sql`${t.quantity} BETWEEN 1 AND 999`),
+	],
+);
+
+export const descansoMedico = sqliteTable(
+	"descanso_medico",
+	{
+		id: text("id").primaryKey(),
+		code: text("code").notNull().unique(),
+		consultaId: consultaRef().unique(),
+		startsAt: integer("starts_at").notNull(),
+		endsAt: integer("ends_at").notNull(),
+		issuedAt: integer("issued_at").notNull(),
+	},
+	(t) => [check("descanso_duration_check", sql`${t.endsAt} = ${t.startsAt} + 86400000`)],
+);
+
+export const adenda = sqliteTable(
+	"adenda",
+	{
+		id: text("id").primaryKey(),
+		consultaId: consultaRef(),
+		medicoId: text("medico_id")
+			.notNull()
+			.references(() => medico.usuarioId),
+		kind: text("kind").notNull(),
+		text: text("text").notNull(),
+		createdAt: integer("created_at").notNull(),
+	},
+	(t) => [
+		check("adenda_kind_check", sql`${t.kind} IN ('manual','prescription_issued','prescription_annulled')`),
+		check("adenda_text_check", sql`length(${t.text}) BETWEEN 5 AND 1000`),
+		index("adenda_consulta_idx").on(t.consultaId, t.createdAt),
+	],
+);
+
+export const borradorConsulta = sqliteTable(
+	"borrador_consulta",
+	{
+		citaId: text("cita_id")
+			.primaryKey()
+			.references(() => cita.id),
+		medicoId: text("medico_id")
+			.notNull()
+			.references(() => medico.usuarioId),
+		content: text("content").notNull(),
+		version: integer("version").notNull(),
+		editorId: text("editor_id").notNull(),
+		updatedAt: integer("updated_at").notNull(),
+	},
+	(t) => [check("borrador_version_check", sql`${t.version} >= 1`)],
+);
+
+export const contadorClinico = sqliteTable(
+	"contador_clinico",
+	{
+		kind: text("kind").notNull(),
+		year: integer("year").notNull(),
+		lastNumber: integer("last_number").notNull(),
+	},
+	(t) => [primaryKey({ columns: [t.kind, t.year] }), check("contador_clinico_kind_check", sql`${t.kind} IN ('HC','R','DM')`)],
+);
+
+export const auditoriaClinica = sqliteTable(
+	"auditoria_clinica",
+	{
+		id: text("id").primaryKey(),
+		occurredAt: integer("occurred_at").notNull(),
+		actorId: text("actor_id")
+			.notNull()
+			.references(() => usuario.id),
+		action: text("action").notNull(),
+		/** Sin FK: nulo si no se conoce. */
+		estudianteId: text("estudiante_id"),
+		resourceType: text("resource_type").notNull(),
+		resourceId: text("resource_id"),
+		field: text("field"),
+		oldValue: text("old_value"),
+		newValue: text("new_value"),
+	},
+	(t) => [
+		check(
+			"auditoria_action_check",
+			sql`${t.action} IN ('arrival_marked','arrival_undone','arrival_removed','no_show_marked','no_show_undone','consultation_saved','prescription_issued','prescription_annulled','certificate_issued','antecedent_changed','addendum_added','viewed','denied')`,
+		),
+		check(
+			"auditoria_resource_check",
+			sql`${t.resourceType} IN ('appointment','record','consultation','prescription','certificate','antecedent','patients','catalog')`,
+		),
+		index("auditoria_estudiante_idx").on(t.estudianteId, t.occurredAt),
+		index("auditoria_actor_idx").on(t.actorId, t.occurredAt),
+	],
 );
 
 export type UsuarioRow = typeof usuario.$inferSelect;

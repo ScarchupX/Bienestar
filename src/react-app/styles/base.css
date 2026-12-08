@@ -36,18 +36,23 @@
 	}
 }
 
-/* Al imprimir un ticket solo sale el ticket (FR-021). */
+/* Al imprimir un ticket o un documento clínico solo sale él (FR-021, FR-023a). */
+@page {
+	size: A4;
+	margin: 15mm;
+}
+
 @media print {
-	body:has(#ticket) * {
+	body:has(#ticket, #documento) * {
 		visibility: hidden;
 	}
 
-	body:has(#ticket) #ticket,
-	body:has(#ticket) #ticket * {
+	body :is(#ticket, #documento),
+	body :is(#ticket, #documento) * {
 		visibility: visible;
 	}
 
-	body:has(#ticket) #ticket {
+	body :is(#ticket, #documento) {
 		position: absolute;
 		inset: 0 0 auto 0;
 		box-shadow: none;

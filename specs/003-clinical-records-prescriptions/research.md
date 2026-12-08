@@ -29,6 +29,9 @@ Stack y arquitectura: los de las features 001 y 002, sin dependencias nuevas. No
   (FR-028) y las comprobaciones de dueño. Rutas separadas por rol (`/me/...` y `/doctor/...`).
   Recurso clínico ajeno o inexistente: `403 CLINICAL_ACCESS_DENIED`, con el mismo cuerpo en ambos
   casos. Operaciones sobre citas ajenas: `404`, como en la feature 002.
+  La ficha, el borrador y el guardado de una cita ajena o inexistente exponen datos clínicos: antes
+  del `404` registran `denied` (FR-029), con `resource_type = appointment` y el estudiante si la cita
+  existe.
 - **Razón**: FR-035 pide "acceso denegado" sin revelar existencia; una sola definición de "paciente"
   evita divergencias entre búsqueda, historial y edición.
 - La búsqueda parte de las consultas y citas del médico y luego filtra por nombre o código; nunca

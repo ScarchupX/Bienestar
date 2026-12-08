@@ -23,6 +23,37 @@ activa.
 4 semanas, citas en varios estados, un cierre y una penalidad. Si las fechas quedan viejas, basta
 con `npm run db:reset:local`.
 
+## Atención médica, historial y recetas
+
+| Pantalla | Ruta | Quién |
+|---|---|---|
+| Agenda, llegadas, inasistencias y pacientes en espera | `/agenda` | Médico |
+| Registro de atención (guarda borrador solo) | `/agenda/atencion/:cita` | Médico |
+| Consulta registrada: adendas, receta complementaria, anulación | `/agenda/consultas/:consulta` | Médico |
+| Búsqueda de pacientes, historial y antecedentes | `/historial` | Médico |
+| Expediente propio y recetas | `/historial`, `/recetas` | Estudiante |
+| Receta y constancia de descanso en A4 | `/imprimir/receta/:id`, `/imprimir/descanso/:id` | Médico y estudiante |
+
+`npm run db:reset:local` crea además citas de hoy para cada médico (ejecútalo el día de la prueba) e
+historiales ficticios: `estudiante1.demo` tiene tres atenciones, con una receta y un descanso médico.
+
+**Probar el flujo completo**
+
+1. Entra como `medico.general.demo@unsch.edu.pe` y abre "Agenda de Citas".
+2. "Marcar llegada" en una cita de hoy y luego "Atender".
+3. Completa síntomas, diagnóstico CIE-10, indicaciones, un medicamento y observaciones; marca
+   "Descanso médico" y pulsa "Guardar Consulta".
+4. Sal y entra como ese estudiante (el código `2026000N` es `estudianteN.demo@unsch.edu.pe`).
+5. Abre "Historial Clínico" y "Recetas Médicas": están la atención, la receta y la constancia.
+6. Como otro estudiante, abre la dirección de esa receta (`/imprimir/receta/…`): acceso denegado.
+
+El catálogo de medicamentos de producción queda vacío hasta la feature 004 (farmacia).
+
+## Integración continua
+
+Cada Pull Request ejecuta `npm ci` y `npm run check` (`.github/workflows/ci.yml`). No hay despliegue
+automático.
+
 ## Proceso programado (Cron Trigger)
 
 Un cron diario (`10 5 * * *`, 00:10 en Lima; ver `wrangler.jsonc`) mantiene publicadas 4 semanas de

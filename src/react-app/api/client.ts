@@ -29,6 +29,8 @@ export interface RequestOptions {
 	method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 	body?: unknown;
 	signal?: AbortSignal;
+	/** La petición termina aunque la página se cierre (autoguardado al salir). */
+	keepalive?: boolean;
 	/** No avisar al manejador global de sesión terminada (login y consulta de sesión). */
 	skipSessionHandler?: boolean;
 }
@@ -46,7 +48,7 @@ export function setSessionEndedHandler(handler: ((error: ApiError) => void) | nu
 /** Llama a la API; lanza `ApiError` en cualquier respuesta que no sea 2xx. 204 → `undefined`. */
 export async function apiFetch<T = unknown>(
 	path: string,
-	{ method = "GET", body, signal, skipSessionHandler = false }: RequestOptions = {},
+	{ method = "GET", body, signal, keepalive, skipSessionHandler = false }: RequestOptions = {},
 ): Promise<T> {
 	let response: Response;
 	try {
@@ -56,6 +58,7 @@ export async function apiFetch<T = unknown>(
 			headers: body === undefined ? { Accept: "application/json" } : { Accept: "application/json", "Content-Type": "application/json" },
 			body: body === undefined ? undefined : JSON.stringify(body),
 			signal,
+			keepalive,
 		});
 	} catch (error) {
 		if (error instanceof DOMException && error.name === "AbortError") throw error;

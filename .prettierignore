@@ -12,3 +12,4 @@ specs/
 .claude/
 docs/
 seed/seed-schedule.sql
+seed/seed-clinical.sql

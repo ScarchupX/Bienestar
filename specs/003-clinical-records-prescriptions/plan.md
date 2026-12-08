@@ -48,14 +48,13 @@ Lima; ningún dato clínico en el equipo del usuario ni en los registros técnic
 | VI. Fidelidad y accesibilidad | Pantallas según `06` y `04`; solo tokens; 375–1440 px; teclado; tarea de verificación visual. | ✅ |
 | VII. Calidad | Esquemas Zod compartidos; pruebas por regla y endpoint, matriz de permisos, concurrencia e inmutabilidad. | ✅ |
 | VIII. Simplicidad | Cero dependencias nuevas; una sola tabla de auditoría; catálogos filtrados en el cliente. | ✅ |
-| IX. Flujo Git | Rama propia, PR a `main`, Conventional Commits y CI mínimo en cada PR (T076). El despliegue automático depende de la enmienda 1.1.0. | ⚠️ |
+| IX. Flujo Git | Rama propia, PR a `main`, Conventional Commits y CI mínimo en cada PR (T076). El despliegue automático se exige desde la Fase 3 (constitución 1.1.0). | ✅ |
 
-**IX**: esta feature añade un CI mínimo (`npm run check` en cada PR). El despliegue automático sigue
-pendiente de la Fase 3 y necesita que se apruebe
-[la enmienda propuesta](./constitution-amendment-1.1.0.md) en un PR aparte.
+**IX**: esta feature añade un CI mínimo (`npm run check` en cada PR). La
+[enmienda 1.1.0](./constitution-amendment-1.1.0.md), fusionada el 2026-12-08, deja el despliegue
+automático para la Fase 3.
 
-**Puerta antes de la Fase 0**: PASA. **Reevaluación tras la Fase 1**: PASA, condicionada en IX a la
-enmienda.
+**Puerta antes de la Fase 0**: PASA. **Reevaluación tras la Fase 1**: PASA.
 
 ## Estructura del proyecto (Project Structure)
 
@@ -85,6 +84,7 @@ src/worker/
 ├── scheduled.ts                     # + limpieza de borradores vencidos
 ├── db/schema.ts
 ├── middleware/role.ts               # + variante clínica que audita el rechazo
+├── lib/safe-log.ts                  # nuevo (R5)
 ├── services/                        # + clinical-access, clinical-audit, agenda, attendance,
 │                                    #   drafts, consultations, clinical-record, prescriptions
 │                                    #   (cambian affected, appointments, schedules, users)
@@ -94,16 +94,21 @@ src/worker/
 src/react-app/
 ├── api/                             # + agenda, consultations, clinical
 ├── pages/                           # AgendaPage, AttentionPage, ClinicalRecordPage (estudiante),
-│                                    # PatientSearchPage, PatientRecordPage,
-│                                    # PrescriptionPrintPage, CertificatePrintPage
-└── components/                      # + secciones de la ficha, buscadores de catálogo,
-                                     #   PatientCard, ConsultationAccordion, PrescriptionCard
+│                                    # PatientSearchPage, PatientRecordPage, ConsultationPage,
+│                                    # attention/ (secciones), print/ (PrescriptionPrintPage,
+│                                    # CertificatePrintPage)
+├── lib/useDraftAutosave.ts          # nuevo
+└── components/                      # + CatalogCombobox, PrescriptionItemsEditor, PatientCard,
+                                     #   ConsultationAccordion, ConsultationDetail, PrescriptionCard,
+                                     #   PatientRecordDialog, AntecedentsDialog, AddendumForm
 
 tests/worker/                        # clinical-dates, agenda, attendance, drafts, consultations,
                                      # prescriptions, clinical-record, antecedents,
                                      # clinical-authorization, clinical-constraints, affected-arrival,
-                                     # error-logging
-tests/ui/                            # AgendaPage, AttentionPage, ClinicalRecordPage, PatientRecordPage
+                                     # error-logging, clinical-access, addenda, performance-clinical;
+                                     # se amplían db-constraints, schemas y seed
+tests/ui/                            # AgendaPage, AttentionPage, ClinicalRecordPage, PatientRecordPage,
+                                     # ConsultationPage, PrescriptionPrintPage, CertificatePrintPage
 ```
 
 **Decisión de estructura**: la de las features anteriores, sin paquetes ni Workers nuevos.
@@ -150,4 +155,3 @@ Sin violaciones nuevas de la constitución.
 - En producción el catálogo de medicamentos queda vacío hasta la feature 004: no se podrá recetar.
 - `HC-AAAA-NNNN` pasa a 5 dígitos si un año supera 9999 historiales (posible al cargar las cuentas
   existentes).
-- Aprobar la enmienda 1.1.0 de la constitución (despliegue automático).

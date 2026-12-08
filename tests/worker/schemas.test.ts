@@ -1,3 +1,11 @@
+import {
+	addendumSchema,
+	annulmentSchema,
+	antecedentSchema,
+	consultationDraftSchema,
+	consultationMessage,
+	consultationSchema,
+} from "@shared/schemas/clinical";
 import { describe, expect, it } from "vitest";
 import { MESSAGES, emailSchema, fieldErrors, newPasswordSchema } from "@shared/schemas/common";
 import { loginInput, setPasswordInput } from "@shared/schemas/auth";
@@ -176,5 +184,86 @@ describe("esquemas de agenda y citas (feature 002)", () => {
 		expect(errorsOf(closureInput.safeParse({ ...closure, from: "09:00", to: "09:00" }))).toHaveProperty("to");
 		expect(closureInput.safeParse({ ...closure, confirmedAppointmentIds: ["a"] }).success).toBe(true);
 		expect(closureInput.safeParse({ ...closure, confirmedAppointmentIds: [1] }).success).toBe(false);
+	});
+});
+
+describe("ficha clínica (FR-009 a FR-025)", () => {
+	const valid = {
+		symptoms: "Tos",
+		observations: "Reposo",
+		primaryDiagnosis: { code: "J00", type: "definitive" },
+	};
+	const errors = (input: unknown) => {
+		const result = consultationSchema.safeParse(input);
+		return result.success ? {} : fieldErrors(result.error);
+	};
+	const item = { medicationId: "m1", dose: "1", frequency: "c/8 h", duration: "3 días", quantity: 9 };
+
+	it("acepta la ficha mínima y completa", () => {
+		expect(errors(valid)).toEqual({});
+		expect(
+			errors({
+				...valid,
+				vitals: { bpSystolic: 120, bpDiastolic: 80, temperature: 36.7, weight: 60.5, height: 170 },
+				instructions: "Tomar",
+				treatmentDays: 365,
+				prescriptionItems: [item],
+			}),
+		).toEqual({});
+	});
+
+	it.each([
+		["bpSystolic", 59],
+		["heartRate", 221],
+		["respiratoryRate", 4],
+		["temperature", 43.1],
+		["temperature", 36.75],
+		["oxygenSaturation", 101],
+		["weight", 19],
+		["height", 231],
+		["heartRate", 70.5],
+	])("rechaza %s = %s", (key, value) => {
+		expect(Object.keys(errors({ ...valid, vitals: { [key]: value } }))).toContain(`vitals.${key}`);
+	});
+
+	it("exige ambas presiones y la sistólica mayor", () => {
+		expect(errors({ ...valid, vitals: { bpSystolic: 120 } })).toHaveProperty(["vitals.bpDiastolic"]);
+		expect(errors({ ...valid, vitals: { bpSystolic: 80, bpDiastolic: 80 } })).toHaveProperty(["vitals.bpSystolic"]);
+	});
+
+	it("señala todos los pendientes y respeta el orden del mensaje general", () => {
+		const all = errors({ prescriptionItems: [item] });
+		expect(Object.keys(all)).toEqual(expect.arrayContaining(["symptoms", "observations", "primaryDiagnosis", "instructions"]));
+		expect(consultationMessage(all)).toBe("Faltan completar síntomas u observaciones");
+		expect(consultationMessage(errors({ symptoms: "a", observations: "b" }))).toBe("Selecciona el diagnóstico principal (CIE-10)");
+		expect(consultationMessage(errors({ ...valid, prescriptionItems: [item] }))).toBe("Faltan las indicaciones del tratamiento");
+	});
+
+	it("rechaza secundario igual, diagnóstico sin tipo, textos largos y receta inválida", () => {
+		expect(errors({ ...valid, secondaryDiagnosis: { code: "J00", type: "definitive" } })).toHaveProperty("secondaryDiagnosis");
+		expect(errors({ ...valid, primaryDiagnosis: { code: "J00" } })).toHaveProperty(["primaryDiagnosis.type"]);
+		expect(errors({ ...valid, physicalExam: "x".repeat(2001) })).toHaveProperty("physicalExam");
+		expect(errors({ ...valid, treatmentDays: 0 })).toHaveProperty("treatmentDays");
+		const withItems = (items: unknown[]) => errors({ ...valid, instructions: "x", prescriptionItems: items });
+		expect(withItems([item, item])).toHaveProperty("prescriptionItems");
+		expect(withItems([{ ...item, quantity: 1000 }])).toHaveProperty(["prescriptionItems.0.quantity"]);
+		expect(withItems([{ ...item, dose: "x".repeat(101) }])).toHaveProperty(["prescriptionItems.0.dose"]);
+		expect(withItems(Array.from({ length: 11 }, (_, i) => ({ ...item, medicationId: `m${i}` })))).toHaveProperty("prescriptionItems");
+	});
+
+	it("el borrador admite una ficha a medio escribir", () => {
+		const draft = { vitals: { temperature: 3 }, prescriptionItems: [{ medicationId: "m1" }], primaryDiagnosis: { code: "J00" } };
+		expect(consultationDraftSchema.safeParse(draft).success).toBe(true);
+		expect(consultationDraftSchema.safeParse({ symptoms: "x".repeat(2001) }).success).toBe(false);
+	});
+
+	it("limita antecedentes, adendas y anulación", () => {
+		const antecedents = { bloodType: "O+", allergies: "x".repeat(500), clinicalRisk: null, riskNote: null, vaccination: null, vaccinationNote: null, version: 1 };
+		expect(antecedentSchema.safeParse(antecedents).success).toBe(true);
+		expect(antecedentSchema.safeParse({ ...antecedents, allergies: "x".repeat(501) }).success).toBe(false);
+		expect(antecedentSchema.safeParse({ ...antecedents, riskNote: "x".repeat(201) }).success).toBe(false);
+		expect(addendumSchema.safeParse({ text: "abcd" }).success).toBe(false);
+		expect(addendumSchema.safeParse({ text: "x".repeat(1001) }).success).toBe(false);
+		expect(annulmentSchema.safeParse({ reason: "x".repeat(201) }).success).toBe(false);
 	});
 });

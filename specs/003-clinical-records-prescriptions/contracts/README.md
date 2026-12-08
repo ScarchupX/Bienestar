@@ -49,7 +49,7 @@ CLINICAL_ACCESS_DENIED` y queda en la auditoría.
 |---|---|:-:|:-:|:-:|---|
 | Agenda y espera | `GET /doctor/agenda`, `…/agenda/week`, `…/waiting` | | ✓ | | Sus citas |
 | Llegada, inasistencia y deshacer | `POST /doctor/appointments/{id}/…` | | ✓ | | Sus citas; ajena: `404` |
-| Ficha, borrador, guardar | `/doctor/appointments/{id}/attention`, `…/draft`, `…/consultation` | | ✓ | | Sus citas; ajena: `404` |
+| Ficha, borrador, guardar | `/doctor/appointments/{id}/attention`, `…/draft`, `…/consultation` | | ✓ | | Sus citas; ajena: `404`, auditada |
 | Catálogos clínicos | `GET /doctor/clinical-catalogs` | | ✓ | | |
 | Buscar pacientes | `GET /doctor/patients` | | ✓ | | Sus pacientes |
 | Historial de un paciente | `GET /doctor/patients/{studentId}/record` | | ✓ | | Sus pacientes |

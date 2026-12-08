@@ -3,6 +3,7 @@ import { HTTPException } from "hono/http-exception";
 import { secureHeaders } from "hono/secure-headers";
 import { AppError, errorResponse } from "./errors";
 import { ConfigError, getConfig, type AppEnv } from "./env";
+import { logError } from "./lib/safe-log";
 import { adminCatalogRoutes } from "./routes/admin-catalogs";
 import { adminOutboxRoutes } from "./routes/admin-outbox";
 import { adminScheduleRoutes } from "./routes/admin-schedules";
@@ -11,8 +12,13 @@ import { authRoutes } from "./routes/auth";
 import { meAppointmentRoutes } from "./routes/me-appointments";
 import { availabilityRoutes } from "./routes/availability";
 import { demoRoutes } from "./routes/demo";
+import { doctorAgendaRoutes } from "./routes/doctor-agenda";
+import { doctorConsultationRoutes } from "./routes/doctor-consultations";
+import { doctorPatientRoutes } from "./routes/doctor-patients";
+import { doctorPrescriptionRoutes } from "./routes/doctor-prescriptions";
 import { healthRoutes } from "./routes/health";
 import { linkRoutes } from "./routes/links";
+import { meClinicalRoutes } from "./routes/me-clinical";
 import { meRoutes } from "./routes/me";
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -75,6 +81,11 @@ export function createApp() {
 	app.route("/", availabilityRoutes);
 	app.route("/", meAppointmentRoutes);
 	app.route("/", meRoutes);
+	app.route("/", doctorAgendaRoutes);
+	app.route("/", doctorConsultationRoutes);
+	app.route("/", doctorPrescriptionRoutes);
+	app.route("/", meClinicalRoutes);
+	app.route("/", doctorPatientRoutes);
 
 	app.notFound((c) => errorResponse(c, new AppError("NOT_FOUND")));
 
@@ -86,7 +97,7 @@ export function createApp() {
 		if (error instanceof ConfigError) {
 			console.error("Configuración inválida:", error.message);
 		} else {
-			console.error("Error no previsto:", error);
+			logError(error);
 		}
 		return errorResponse(c, new AppError("INTERNAL_ERROR"));
 	});

@@ -1,10 +1,11 @@
-/** Cron diario: extiende la ventana de 4 semanas de cada programación vigente (research R3). */
+/** Cron diario: extiende la ventana de 4 semanas (research R3) y borra borradores vencidos. */
 import { generateSlots, publicationEnd, type SlotTemplate } from "@shared/slots";
 import { sql } from "drizzle-orm";
 import { getDb, type Db } from "./db/client";
 import type { Bindings } from "./env";
 import { insertSlotsStatement, loadClosures } from "./services/blocks";
 import { inList, runStatements } from "./services/db-utils";
+import { deleteExpiredDrafts } from "./services/drafts";
 
 /** Programaciones por batch: si la CPU no alcanza, la siguiente ejecución continúa. */
 const CHUNK = 10;
@@ -29,5 +30,7 @@ export async function extendPublicationWindow(db: Db, now: number): Promise<void
 }
 
 export async function scheduled(controller: Pick<ScheduledController, "scheduledTime">, env: Bindings): Promise<void> {
-	await extendPublicationWindow(getDb(env), controller.scheduledTime);
+	const db = getDb(env);
+	await extendPublicationWindow(db, controller.scheduledTime);
+	await deleteExpiredDrafts(db, controller.scheduledTime);
 }

@@ -5,13 +5,21 @@ import { queryClient } from "./api/queryClient";
 import { sessionQuery } from "./api/session";
 import { ProtectedLayout, type RouteHandle } from "./layout/ProtectedLayout";
 import { AdminPanelPage } from "./pages/AdminPanelPage";
+import { AgendaPage } from "./pages/AgendaPage";
 import { AppointmentDetailPage } from "./pages/AppointmentDetailPage";
 import { AppointmentsPage } from "./pages/AppointmentsPage";
+import { AttentionPage } from "./pages/AttentionPage";
 import { BookingPage } from "./pages/BookingPage";
+import { ClinicalRecordPage } from "./pages/ClinicalRecordPage";
+import { ConsultationPage } from "./pages/ConsultationPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
+import { HistoryPage } from "./pages/HistoryPage";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
+import { PatientRecordPage } from "./pages/PatientRecordPage";
+import { CertificatePrintPage } from "./pages/print/CertificatePrintPage";
+import { PrescriptionPrintPage } from "./pages/print/PrescriptionPrintPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { SetPasswordPage } from "./pages/SetPasswordPage";
 import { TicketPage } from "./pages/TicketPage";
@@ -82,6 +90,38 @@ export const routes: RouteObject[] = [
 				path: "/citas/:id",
 				element: <AppointmentDetailPage />,
 				handle: handle({ crumb: "Detalle de cita", roles: ["student"] }),
+			},
+			{ path: "/agenda", element: <AgendaPage />, handle: handle({ crumb: "Agenda de Citas", roles: ["doctor"] }) },
+			{
+				path: "/agenda/atencion/:appointmentId",
+				element: <AttentionPage />,
+				handle: handle({ crumb: "Registro de Atención", roles: ["doctor"] }),
+			},
+			{
+				path: "/imprimir/descanso/:id",
+				element: <CertificatePrintPage />,
+				handle: handle({ crumb: "Constancia de descanso", roles: ["doctor", "student"] }),
+			},
+			{ path: "/agenda/consultas/:id", element: <ConsultationPage />, handle: handle({ crumb: "Consulta", roles: ["doctor"] }) },
+			{
+				path: "/imprimir/receta/:id",
+				element: <PrescriptionPrintPage />,
+				handle: handle({ crumb: "Receta", roles: ["doctor", "student"] }),
+			},
+			{
+				path: "/historial",
+				element: <HistoryPage />,
+				handle: handle({ crumb: "Historial Clínico", roles: ["student", "doctor"] }),
+			},
+			{
+				path: "/historial/:studentId",
+				element: <PatientRecordPage />,
+				handle: handle({ crumb: "Historial del paciente", roles: ["doctor"] }),
+			},
+			{
+				path: "/recetas",
+				element: <ClinicalRecordPage tab="prescriptions" />,
+				handle: handle({ crumb: "Recetas Médicas", roles: ["student"] }),
 			},
 			{ path: "*", element: <NotFoundPage />, handle: handle({ crumb: "Página no encontrada" }) },
 		],

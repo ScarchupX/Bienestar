@@ -1,4 +1,4 @@
-# Propuesta de enmienda 1.1.0 (sin aplicar)
+# Enmienda 1.1.0 (aplicada el 2026-12-08, PR #4)
 
 Va en un Pull Request que modifique **solo** `.specify/memory/constitution.md`, con
 `/speckit.constitution`, y la aprueban los analistas (sección Gobernanza).

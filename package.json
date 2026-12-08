@@ -18,10 +18,11 @@
 		"cf-typegen": "wrangler types",
 		"db:generate": "drizzle-kit generate",
 		"db:migrate:local": "wrangler d1 migrations apply DB --local",
-		"db:seed:local": "wrangler d1 execute DB --local --file=seed/seed.sql && npm run seed:schedule && wrangler d1 execute DB --local --file=seed/seed-schedule.sql",
+		"db:seed:local": "wrangler d1 execute DB --local --file=seed/seed.sql && npm run seed:schedule && wrangler d1 execute DB --local --file=seed/seed-schedule.sql && npm run seed:clinical && wrangler d1 execute DB --local --file=seed/seed-clinical.sql",
 		"db:reset:local": "node scripts/reset-local-db.mjs && npm run db:migrate:local && npm run db:seed:local",
 		"seed:generate": "tsx scripts/generate-seed.ts",
-		"seed:schedule": "tsx scripts/generate-schedule-seed.ts"
+		"seed:schedule": "tsx scripts/generate-schedule-seed.ts",
+		"seed:clinical": "tsx scripts/generate-clinical-seed.ts"
 	},
 	"dependencies": {
 		"@fontsource-variable/source-sans-3": "5.3.2",

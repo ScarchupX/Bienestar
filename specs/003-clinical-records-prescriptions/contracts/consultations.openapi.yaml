@@ -71,7 +71,7 @@ paths:
                           content: { $ref: '#/components/schemas/ConsultationDraft' }
                           version: { type: integer }
                           updatedAt: { type: integer }
-        '404': { description: Cita inexistente o ajena. }
+        '404': { description: Cita inexistente o ajena; el intento queda auditado. }
         '409': { description: ATTENTION_NOT_ALLOWED o CONSULTATION_ALREADY_SAVED. }
   /doctor/appointments/{id}/draft:
     parameters: [{ $ref: '#/components/parameters/AppointmentId' }]
@@ -100,6 +100,7 @@ paths:
                 properties:
                   version: { type: integer }
                   updatedAt: { type: integer }
+        '404': { description: Cita inexistente o ajena; el intento queda auditado. }
         '409': { description: DRAFT_STALE, ATTENTION_NOT_ALLOWED o CONSULTATION_ALREADY_SAVED. }
   /doctor/appointments/{id}/consultation:
     parameters: [{ $ref: '#/components/parameters/AppointmentId' }]
@@ -140,7 +141,7 @@ paths:
                       - { type: 'null' }
                       - { type: object, required: [id, code], properties: { id: { type: string }, code: { type: string } } }
         '400': { description: VALIDATION_ERROR con el mensaje de FR-015 y los campos. }
-        '404': { description: Cita inexistente o ajena. }
+        '404': { description: Cita inexistente o ajena; el intento queda auditado. }
         '409': { description: CONSULTATION_ALREADY_SAVED, ATTENTION_NOT_ALLOWED, DRAFT_STALE o MEDICATION_EXPIRED. }
   /doctor/consultations/{id}:
     parameters: [{ $ref: '#/components/parameters/ConsultationId' }]
