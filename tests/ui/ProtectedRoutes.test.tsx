@@ -8,7 +8,7 @@ import { ToastProvider } from "../../src/react-app/components/Toast";
 import { routes } from "../../src/react-app/router";
 import { mockFetch } from "./utils";
 
-function session(role: "student" | "admin") {
+function session(role: "student" | "admin" | "doctor") {
 	return {
 		user: {
 			id: "u1",
@@ -60,6 +60,20 @@ describe("Rutas protegidas (FR-005, FR-012, CHK008)", () => {
 		renderAt("/admin");
 		expect(await screen.findByText("No tienes permiso para ver esta página")).toBeInTheDocument();
 		expect(screen.getByRole("navigation", { name: "Menú principal" })).toBeInTheDocument();
+	});
+
+	it("la agenda es solo del médico", async () => {
+		mockFetch((url) => (url.endsWith("/auth/session") ? { status: 200, body: session("student") } : undefined));
+		renderAt("/agenda");
+		expect(await screen.findByText("No tienes permiso para ver esta página")).toBeInTheDocument();
+	});
+
+	it("el médico entra a la agenda desde su menú", async () => {
+		mockFetch((url) => (url.endsWith("/auth/session") ? { status: 200, body: session("doctor") } : undefined));
+		renderAt("/agenda");
+		expect(await screen.findByRole("heading", { name: "Agenda de Citas" })).toBeInTheDocument();
+		const nav = screen.getByRole("navigation", { name: "Menú principal" });
+		expect(within(nav).getByRole("link", { name: "Agenda de Citas" })).toHaveAttribute("href", "/agenda");
 	});
 
 	it("con sesión muestra la estructura común con el usuario y su menú", async () => {

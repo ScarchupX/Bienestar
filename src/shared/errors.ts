@@ -1,7 +1,7 @@
 /** Códigos de error de la API y sus mensajes en español (contracts/README.md, constitución II). */
 
 import type { AffectedAppointment, ConflictAppointment } from "./appointments";
-import { formatDate } from "./datetime";
+import { formatDate, formatTime } from "./datetime";
 
 export const ERRORS = {
 	VALIDATION_ERROR: { status: 400, message: "Revisa los campos marcados." },
@@ -49,6 +49,20 @@ export const ERRORS = {
 	SCHEDULE_OVERLAP: { status: 409, message: "El horario se cruza con otra programación." },
 	SCHEDULE_CHANGED: { status: 409, message: "La programación cambió. Recárgala antes de guardar." },
 	APPOINTMENTS_AFFECTED: { status: 409, message: "Hay citas afectadas. Revísalas y confirma." },
+	CLINICAL_ACCESS_DENIED: { status: 403, message: "No tienes acceso a esta información." },
+	ARRIVAL_NOT_ALLOWED: { status: 409, message: "No se puede registrar la llegada de esta cita." },
+	ARRIVAL_UNDO_NOT_ALLOWED: { status: 409, message: "La llegada ya no se puede deshacer." },
+	NO_SHOW_TOO_EARLY: { status: 409, message: "Todavía no puedes marcar la inasistencia." },
+	NO_SHOW_NOT_ALLOWED: { status: 409, message: "No se puede marcar la inasistencia de esta cita." },
+	NO_SHOW_UNDO_NOT_ALLOWED: { status: 409, message: "La inasistencia ya no se puede deshacer." },
+	ATTENTION_NOT_ALLOWED: { status: 409, message: "Esta cita no tiene una llegada registrada." },
+	CONSULTATION_ALREADY_SAVED: { status: 409, message: "La consulta de esta cita ya fue registrada." },
+	DRAFT_STALE: { status: 409, message: "Hay una versión más nueva del borrador. Recarga la ficha antes de continuar." },
+	MEDICATION_EXPIRED: { status: 409, message: "Un medicamento de la receta está vencido." },
+	PRESCRIPTION_WINDOW_CLOSED: { status: 409, message: "Venció el plazo para emitir la receta complementaria." },
+	PRESCRIPTION_LIMIT: { status: 409, message: "Esta consulta ya tiene 2 recetas complementarias vigentes." },
+	PRESCRIPTION_NOT_ANNULLABLE: { status: 409, message: "Esta receta ya no se puede anular." },
+	ANTECEDENTS_CHANGED: { status: 409, message: "Los antecedentes cambiaron. Revísalos antes de guardar." },
 	INTERNAL_ERROR: { status: 500, message: "Ocurrió un error inesperado. Intenta nuevamente." },
 } as const satisfies Record<string, { status: number; message: string }>;
 
@@ -57,6 +71,14 @@ export type ErrorCode = keyof typeof ERRORS;
 /** Mensaje de suspensión de reservas con la fecha de fin y el motivo (FR-022). */
 export function penaltyMessage(endsAt: number, reason: string): string {
 	return `No puedes reservar hasta el ${formatDate(endsAt)}: ${reason}.`;
+}
+
+export function noShowTooEarlyMessage(allowedAt: number): string {
+	return `Podrás marcar la inasistencia desde las ${formatTime(allowedAt)}.`;
+}
+
+export function expiredMedicationMessage(name: string): string {
+	return `El medicamento ${name} está vencido.`;
 }
 
 export interface ApiErrorBody {

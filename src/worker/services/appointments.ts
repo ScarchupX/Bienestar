@@ -41,6 +41,7 @@ interface AppointmentRow {
 	cancelReason: string | null;
 	cancelLate: number | null;
 	version: number;
+	arrivedAt: number | null;
 }
 
 /** Datos comunes con los que se calculan las acciones de todas las citas de un estudiante. */
@@ -61,7 +62,8 @@ export async function loadStudentContext(db: Db, studentId: string, now: number)
 function toAppointment(row: AppointmentRow, context: StudentContext): Appointment {
 	const future = row.startsAt > context.now;
 	const scheduled = row.status === "scheduled";
-	const canCancel = (scheduled && future) || row.status === "reschedule_required";
+	// Con la llegada registrada ya no se cancela ni reprograma (feature 003, FR-007).
+	const canCancel = (scheduled && future && row.arrivedAt === null) || row.status === "reschedule_required";
 	return {
 		id: row.id,
 		code: row.code,
@@ -100,7 +102,7 @@ export async function findAppointments(db: Db, studentId: string, context: Stude
 			c.medico_id AS doctorId, u.first_names AS firstNames, u.last_names AS lastNames, m.cmp AS cmp, r.name AS room,
 			c.starts_at AS startsAt, c.ends_at AS endsAt, c.reason AS reason, c.rescheduled AS rescheduled,
 			c.dbu_reason AS dbuReason, c.cancelled_at AS cancelledAt, c.cancel_reason AS cancelReason,
-			c.cancel_late AS cancelLate, c.version AS version
+			c.cancel_late AS cancelLate, c.version AS version, c.arrived_at AS arrivedAt
 		FROM cita c
 		JOIN especialidad e ON e.id = c.especialidad_id
 		JOIN medico m ON m.usuario_id = c.medico_id
@@ -272,7 +274,7 @@ export async function listMyAppointments(
 /** Solo se cambian las citas programadas que no empezaron y las que la DBU dejó por reprogramar. */
 function modifiableWhere(studentId: string, appointmentId: string, version: number, now: number): SQL {
 	return sql`cita.id = ${appointmentId} AND cita.estudiante_id = ${studentId} AND cita.version = ${version}
-		AND (cita.status = 'reschedule_required' OR (cita.status = 'scheduled' AND cita.starts_at > ${now}))`;
+		AND (cita.status = 'reschedule_required' OR (cita.status = 'scheduled' AND cita.starts_at > ${now} AND cita.arrived_at IS NULL))`;
 }
 
 /** Comprueba propiedad, estado, versión y aceptación del cambio tardío antes de escribir. */

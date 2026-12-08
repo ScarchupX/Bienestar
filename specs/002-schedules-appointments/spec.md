@@ -401,7 +401,8 @@ indicadores con "Mis Citas".
   disponibles". La disponibilidad mostrada DEBE reflejar las reservas, cancelaciones y cierres
   vigentes al momento de consultarla.
 - **FR-012** (RF21 / CU-15; RF10 / CU-07): Cuando un cierre, un cambio o baja de programación, o la
-  suspensión o desactivación de un médico afecte citas programadas que no hayan empezado, el sistema
+  suspensión o desactivación de un médico afecte citas programadas que no hayan empezado (ampliado por
+  FR-007 de la feature 003: también las que tienen llegada registrada), el sistema
   DEBE mostrar al administrador las citas afectadas y pedir confirmación. Al confirmar, la operación y
   el cambio de estado DEBEN aplicarse como un todo: cada cita pasa a "Reprogramación requerida" con el
   motivo indicado (obligatorio y visible para el estudiante). Lo mismo aplica al cambiar la

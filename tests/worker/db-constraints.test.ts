@@ -165,3 +165,40 @@ describe("restricciones de agenda y citas (feature 002; RN07, RN08)", () => {
 		await expect(DB.prepare("INSERT INTO guardia_operacion (ok) VALUES (0)").run()).rejects.toThrow(/CHECK/);
 	});
 });
+
+describe("RN07 con llegada e inasistencia (feature 003, research R6)", () => {
+	const set = (id: string, query: string) => env.DB.prepare(`UPDATE cita SET ${query} WHERE id = ?`).bind(id).run();
+
+	async function twoOfSameSpecialty(first: { offset: number; status?: "no_show" | "reschedule_required" }) {
+		const doctor = await createDoctor();
+		const student = await createStudent();
+		const old = await insertAppointment(student.id, await insertBlock(doctor, slotAt(first.offset)), { status: first.status });
+		const next = await insertAppointment(student.id, await insertBlock(doctor, slotAt(5 * DAY)), {});
+		return { old, next };
+	}
+
+	it("permite marcar llegada o deshacer la inasistencia de una cita ya iniciada", async () => {
+		const { old } = await twoOfSameSpecialty({ offset: -2 * DAY, status: "no_show" });
+		await set(old, `status = 'scheduled', updated_at = ${Date.now()}, arrived_at = 1`);
+	});
+
+	it("no bloquea llegada ni cambio de consultorio con otra por reprogramar", async () => {
+		const doctor = await createDoctor();
+		const student = await createStudent();
+		const next = await insertAppointment(student.id, await insertBlock(doctor, slotAt(5 * DAY)), {});
+		await insertAppointment(student.id, await insertBlock(doctor, slotAt(-2 * DAY)), { status: "reschedule_required" });
+		await set(next, "arrived_at = 1");
+		await set(next, `consultorio_id = '${await createRoom()}'`);
+	});
+
+	it("sigue impidiendo reprogramar o reactivar una cita futura que choque", async () => {
+		const doctor = await createDoctor();
+		const student = await createStudent();
+		await insertAppointment(student.id, await insertBlock(doctor, slotAt(5 * DAY)), {});
+		const cancelled = await insertAppointment(student.id, await insertBlock(doctor, slotAt(6 * DAY)), { status: "cancelled" });
+		await expect(set(cancelled, `status = 'scheduled', updated_at = ${Date.now()}`)).rejects.toThrow(/RN07_SPECIALTY/);
+		await expect(
+			insertAppointment(student.id, await insertBlock(doctor, slotAt(7 * DAY)), {}),
+		).rejects.toThrow(/RN07_SPECIALTY/);
+	});
+});

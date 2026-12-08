@@ -33,7 +33,7 @@ const CLINICAL_HISTORY: MenuItem = {
 	label: "Historial Clínico",
 	path: "/historial",
 	icon: "clinical-history",
-	available: false,
+	available: true,
 };
 
 /** Menú lateral de cada rol, exactamente según FR-011. */
@@ -43,12 +43,12 @@ export const MENU_BY_ROLE: Record<Role, MenuItem[]> = {
 		{ label: "Mis Citas", path: "/citas", icon: "appointments", available: true },
 		{ label: "Horarios Disponibles", path: "/horarios", icon: "schedules", available: true },
 		CLINICAL_HISTORY,
-		{ label: "Recetas Médicas", path: "/recetas", icon: "prescriptions", available: false },
+		{ label: "Recetas Médicas", path: "/recetas", icon: "prescriptions", available: true },
 		PROFILE,
 	],
 	doctor: [
 		HOME,
-		{ label: "Agenda de Citas", path: "/agenda", icon: "agenda", available: false },
+		{ label: "Agenda de Citas", path: "/agenda", icon: "agenda", available: true },
 		CLINICAL_HISTORY,
 		PROFILE,
 	],

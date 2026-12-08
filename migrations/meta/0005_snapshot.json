@@ -1,0 +1,3514 @@
+{
+  "id": "bde9367a-836c-4d05-93f3-180f50cfd628",
+  "prevId": "a0299c4f-142d-4ba6-b4d5-5d139eb04bf8",
+  "version": "6",
+  "dialect": "sqlite",
+  "tables": {
+    "adenda": {
+      "name": "adenda",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "consulta_id": {
+          "name": "consulta_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "medico_id": {
+          "name": "medico_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "adenda_consulta_idx": {
+          "name": "adenda_consulta_idx",
+          "columns": [
+            "consulta_id",
+            "created_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "adenda_consulta_id_consulta_id_fk": {
+          "name": "adenda_consulta_id_consulta_id_fk",
+          "tableFrom": "adenda",
+          "columnsFrom": [
+            "consulta_id"
+          ],
+          "tableTo": "consulta",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "adenda_medico_id_medico_usuario_id_fk": {
+          "name": "adenda_medico_id_medico_usuario_id_fk",
+          "tableFrom": "adenda",
+          "columnsFrom": [
+            "medico_id"
+          ],
+          "tableTo": "medico",
+          "columnsTo": [
+            "usuario_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "adenda_kind_check": {
+          "name": "adenda_kind_check",
+          "value": "\"adenda\".\"kind\" IN ('manual','prescription_issued','prescription_annulled')"
+        },
+        "adenda_text_check": {
+          "name": "adenda_text_check",
+          "value": "length(\"adenda\".\"text\") BETWEEN 5 AND 1000"
+        }
+      }
+    },
+    "administrador": {
+      "name": "administrador",
+      "columns": {
+        "usuario_id": {
+          "name": "usuario_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "position": {
+          "name": "position",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "administrador_usuario_id_usuario_id_fk": {
+          "name": "administrador_usuario_id_usuario_id_fk",
+          "tableFrom": "administrador",
+          "columnsFrom": [
+            "usuario_id"
+          ],
+          "tableTo": "usuario",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "administrador_position_check": {
+          "name": "administrador_position_check",
+          "value": "length(\"administrador\".\"position\") BETWEEN 2 AND 80"
+        }
+      }
+    },
+    "antecedente": {
+      "name": "antecedente",
+      "columns": {
+        "estudiante_id": {
+          "name": "estudiante_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "blood_type": {
+          "name": "blood_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "allergies": {
+          "name": "allergies",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "clinical_risk": {
+          "name": "clinical_risk",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "risk_note": {
+          "name": "risk_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "vaccination": {
+          "name": "vaccination",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "vaccination_note": {
+          "name": "vaccination_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "antecedente_estudiante_id_historial_clinico_estudiante_id_fk": {
+          "name": "antecedente_estudiante_id_historial_clinico_estudiante_id_fk",
+          "tableFrom": "antecedente",
+          "columnsFrom": [
+            "estudiante_id"
+          ],
+          "tableTo": "historial_clinico",
+          "columnsTo": [
+            "estudiante_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "antecedente_updated_by_usuario_id_fk": {
+          "name": "antecedente_updated_by_usuario_id_fk",
+          "tableFrom": "antecedente",
+          "columnsFrom": [
+            "updated_by"
+          ],
+          "tableTo": "usuario",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "antecedente_blood_check": {
+          "name": "antecedente_blood_check",
+          "value": "\"antecedente\".\"blood_type\" IS NULL OR \"antecedente\".\"blood_type\" IN ('A+','A-','B+','B-','AB+','AB-','O+','O-')"
+        },
+        "antecedente_risk_check": {
+          "name": "antecedente_risk_check",
+          "value": "\"antecedente\".\"clinical_risk\" IS NULL OR \"antecedente\".\"clinical_risk\" IN ('low','moderate','high')"
+        },
+        "antecedente_vaccination_check": {
+          "name": "antecedente_vaccination_check",
+          "value": "\"antecedente\".\"vaccination\" IS NULL OR \"antecedente\".\"vaccination\" IN ('complete','incomplete')"
+        },
+        "antecedente_length_check": {
+          "name": "antecedente_length_check",
+          "value": "length(coalesce(\"antecedente\".\"allergies\", '')) <= 500 AND length(coalesce(\"antecedente\".\"risk_note\", '')) <= 200 AND length(coalesce(\"antecedente\".\"vaccination_note\", '')) <= 200"
+        }
+      }
+    },
+    "auditoria_clinica": {
+      "name": "auditoria_clinica",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "occurred_at": {
+          "name": "occurred_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "actor_id": {
+          "name": "actor_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "estudiante_id": {
+          "name": "estudiante_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "resource_type": {
+          "name": "resource_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "resource_id": {
+          "name": "resource_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "field": {
+          "name": "field",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "old_value": {
+          "name": "old_value",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "new_value": {
+          "name": "new_value",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "auditoria_estudiante_idx": {
+          "name": "auditoria_estudiante_idx",
+          "columns": [
+            "estudiante_id",
+            "occurred_at"
+          ],
+          "isUnique": false
+        },
+        "auditoria_actor_idx": {
+          "name": "auditoria_actor_idx",
+          "columns": [
+            "actor_id",
+            "occurred_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "auditoria_clinica_actor_id_usuario_id_fk": {
+          "name": "auditoria_clinica_actor_id_usuario_id_fk",
+          "tableFrom": "auditoria_clinica",
+          "columnsFrom": [
+            "actor_id"
+          ],
+          "tableTo": "usuario",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "auditoria_action_check": {
+          "name": "auditoria_action_check",
+          "value": "\"auditoria_clinica\".\"action\" IN ('arrival_marked','arrival_undone','arrival_removed','no_show_marked','no_show_undone','consultation_saved','prescription_issued','prescription_annulled','certificate_issued','antecedent_changed','addendum_added','viewed','denied')"
+        },
+        "auditoria_resource_check": {
+          "name": "auditoria_resource_check",
+          "value": "\"auditoria_clinica\".\"resource_type\" IN ('appointment','record','consultation','prescription','certificate','antecedent','patients','catalog')"
+        }
+      }
+    },
+    "bloque_horario": {
+      "name": "bloque_horario",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "horario_id": {
+          "name": "horario_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "medico_id": {
+          "name": "medico_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "consultorio_id": {
+          "name": "consultorio_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "starts_at": {
+          "name": "starts_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ends_at": {
+          "name": "ends_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'open'"
+        },
+        "cierre_id": {
+          "name": "cierre_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "retired_at": {
+          "name": "retired_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "bloque_medico_starts_idx": {
+          "name": "bloque_medico_starts_idx",
+          "columns": [
+            "medico_id",
+            "starts_at"
+          ],
+          "isUnique": false
+        },
+        "bloque_horario_idx": {
+          "name": "bloque_horario_idx",
+          "columns": [
+            "horario_id",
+            "starts_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "bloque_horario_horario_id_horario_atencion_id_fk": {
+          "name": "bloque_horario_horario_id_horario_atencion_id_fk",
+          "tableFrom": "bloque_horario",
+          "columnsFrom": [
+            "horario_id"
+          ],
+          "tableTo": "horario_atencion",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "bloque_horario_medico_id_medico_usuario_id_fk": {
+          "name": "bloque_horario_medico_id_medico_usuario_id_fk",
+          "tableFrom": "bloque_horario",
+          "columnsFrom": [
+            "medico_id"
+          ],
+          "tableTo": "medico",
+          "columnsTo": [
+            "usuario_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "bloque_horario_consultorio_id_consultorio_id_fk": {
+          "name": "bloque_horario_consultorio_id_consultorio_id_fk",
+          "tableFrom": "bloque_horario",
+          "columnsFrom": [
+            "consultorio_id"
+          ],
+          "tableTo": "consultorio",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "bloque_horario_cierre_id_cierre_horario_id_fk": {
+          "name": "bloque_horario_cierre_id_cierre_horario_id_fk",
+          "tableFrom": "bloque_horario",
+          "columnsFrom": [
+            "cierre_id"
+          ],
+          "tableTo": "cierre_horario",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "bloque_status_check": {
+          "name": "bloque_status_check",
+          "value": "\"bloque_horario\".\"status\" IN ('open','closed')"
+        },
+        "bloque_duration_check": {
+          "name": "bloque_duration_check",
+          "value": "\"bloque_horario\".\"ends_at\" = \"bloque_horario\".\"starts_at\" + 1800000"
+        }
+      }
+    },
+    "borrador_consulta": {
+      "name": "borrador_consulta",
+      "columns": {
+        "cita_id": {
+          "name": "cita_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "medico_id": {
+          "name": "medico_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "content": {
+          "name": "content",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "editor_id": {
+          "name": "editor_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "borrador_consulta_cita_id_cita_id_fk": {
+          "name": "borrador_consulta_cita_id_cita_id_fk",
+          "tableFrom": "borrador_consulta",
+          "columnsFrom": [
+            "cita_id"
+          ],
+          "tableTo": "cita",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "borrador_consulta_medico_id_medico_usuario_id_fk": {
+          "name": "borrador_consulta_medico_id_medico_usuario_id_fk",
+          "tableFrom": "borrador_consulta",
+          "columnsFrom": [
+            "medico_id"
+          ],
+          "tableTo": "medico",
+          "columnsTo": [
+            "usuario_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "borrador_version_check": {
+          "name": "borrador_version_check",
+          "value": "\"borrador_consulta\".\"version\" >= 1"
+        }
+      }
+    },
+    "cierre_horario": {
+      "name": "cierre_horario",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "medico_id": {
+          "name": "medico_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "starts_at": {
+          "name": "starts_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ends_at": {
+          "name": "ends_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reopened_at": {
+          "name": "reopened_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "cierre_ends_idx": {
+          "name": "cierre_ends_idx",
+          "columns": [
+            "ends_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "cierre_horario_medico_id_medico_usuario_id_fk": {
+          "name": "cierre_horario_medico_id_medico_usuario_id_fk",
+          "tableFrom": "cierre_horario",
+          "columnsFrom": [
+            "medico_id"
+          ],
+          "tableTo": "medico",
+          "columnsTo": [
+            "usuario_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "cierre_horario_created_by_usuario_id_fk": {
+          "name": "cierre_horario_created_by_usuario_id_fk",
+          "tableFrom": "cierre_horario",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "tableTo": "usuario",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "cierre_range_check": {
+          "name": "cierre_range_check",
+          "value": "\"cierre_horario\".\"starts_at\" < \"cierre_horario\".\"ends_at\""
+        },
+        "cierre_reason_check": {
+          "name": "cierre_reason_check",
+          "value": "length(\"cierre_horario\".\"reason\") BETWEEN 5 AND 200"
+        }
+      }
+    },
+    "cita": {
+      "name": "cita",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "estudiante_id": {
+          "name": "estudiante_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "medico_id": {
+          "name": "medico_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "especialidad_id": {
+          "name": "especialidad_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "bloque_id": {
+          "name": "bloque_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "consultorio_id": {
+          "name": "consultorio_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "starts_at": {
+          "name": "starts_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ends_at": {
+          "name": "ends_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "rules_accepted_at": {
+          "name": "rules_accepted_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "rescheduled": {
+          "name": "rescheduled",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "dbu_reason": {
+          "name": "dbu_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "cancelled_at": {
+          "name": "cancelled_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "cancelled_by": {
+          "name": "cancelled_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "cancel_reason": {
+          "name": "cancel_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "cancel_late": {
+          "name": "cancel_late",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "cancel_counts": {
+          "name": "cancel_counts",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "arrived_at": {
+          "name": "arrived_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "arrival_late": {
+          "name": "arrival_late",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "no_show_at": {
+          "name": "no_show_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "cita_code_unique": {
+          "name": "cita_code_unique",
+          "columns": [
+            "code"
+          ],
+          "isUnique": true
+        },
+        "cita_estudiante_starts_idx": {
+          "name": "cita_estudiante_starts_idx",
+          "columns": [
+            "estudiante_id",
+            "starts_at"
+          ],
+          "isUnique": false
+        },
+        "cita_medico_starts_idx": {
+          "name": "cita_medico_starts_idx",
+          "columns": [
+            "medico_id",
+            "starts_at"
+          ],
+          "isUnique": false
+        },
+        "cita_bloque_idx": {
+          "name": "cita_bloque_idx",
+          "columns": [
+            "bloque_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "cita_estudiante_id_estudiante_usuario_id_fk": {
+          "name": "cita_estudiante_id_estudiante_usuario_id_fk",
+          "tableFrom": "cita",
+          "columnsFrom": [
+            "estudiante_id"
+          ],
+          "tableTo": "estudiante",
+          "columnsTo": [
+            "usuario_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "cita_medico_id_medico_usuario_id_fk": {
+          "name": "cita_medico_id_medico_usuario_id_fk",
+          "tableFrom": "cita",
+          "columnsFrom": [
+            "medico_id"
+          ],
+          "tableTo": "medico",
+          "columnsTo": [
+            "usuario_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "cita_especialidad_id_especialidad_id_fk": {
+          "name": "cita_especialidad_id_especialidad_id_fk",
+          "tableFrom": "cita",
+          "columnsFrom": [
+            "especialidad_id"
+          ],
+          "tableTo": "especialidad",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "cita_bloque_id_bloque_horario_id_fk": {
+          "name": "cita_bloque_id_bloque_horario_id_fk",
+          "tableFrom": "cita",
+          "columnsFrom": [
+            "bloque_id"
+          ],
+          "tableTo": "bloque_horario",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "cita_consultorio_id_consultorio_id_fk": {
+          "name": "cita_consultorio_id_consultorio_id_fk",
+          "tableFrom": "cita",
+          "columnsFrom": [
+            "consultorio_id"
+          ],
+          "tableTo": "consultorio",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "cita_cancelled_by_usuario_id_fk": {
+          "name": "cita_cancelled_by_usuario_id_fk",
+          "tableFrom": "cita",
+          "columnsFrom": [
+            "cancelled_by"
+          ],
+          "tableTo": "usuario",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "cita_status_check": {
+          "name": "cita_status_check",
+          "value": "\"cita\".\"status\" IN ('scheduled','attended','cancelled','no_show','reschedule_required')"
+        },
+        "cita_reason_check": {
+          "name": "cita_reason_check",
+          "value": "\"cita\".\"reason\" IS NULL OR length(\"cita\".\"reason\") <= 300"
+        },
+        "cita_rescheduled_check": {
+          "name": "cita_rescheduled_check",
+          "value": "\"cita\".\"rescheduled\" IN (0,1)"
+        },
+        "cita_dbu_reason_check": {
+          "name": "cita_dbu_reason_check",
+          "value": "\"cita\".\"status\" <> 'reschedule_required' OR \"cita\".\"dbu_reason\" IS NOT NULL"
+        },
+        "cita_cancellation_check": {
+          "name": "cita_cancellation_check",
+          "value": "\"cita\".\"status\" <> 'cancelled' OR (\"cita\".\"cancelled_at\" IS NOT NULL AND \"cita\".\"cancelled_by\" IS NOT NULL AND \"cita\".\"cancel_reason\" IS NOT NULL AND length(\"cita\".\"cancel_reason\") BETWEEN 5 AND 300 AND \"cita\".\"cancel_late\" IS NOT NULL AND \"cita\".\"cancel_late\" IN (0,1) AND \"cita\".\"cancel_counts\" IS NOT NULL AND \"cita\".\"cancel_counts\" IN (0,1))"
+        }
+      }
+    },
+    "codigo_cie10": {
+      "name": "codigo_cie10",
+      "columns": {
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "search_text": {
+          "name": "search_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "consulta": {
+      "name": "consulta",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "cita_id": {
+          "name": "cita_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "estudiante_id": {
+          "name": "estudiante_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "medico_id": {
+          "name": "medico_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "appointment_starts_at": {
+          "name": "appointment_starts_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "registered_at": {
+          "name": "registered_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "late_record": {
+          "name": "late_record",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "symptoms": {
+          "name": "symptoms",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "physical_exam": {
+          "name": "physical_exam",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "observations": {
+          "name": "observations",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "consulta_cita_id_unique": {
+          "name": "consulta_cita_id_unique",
+          "columns": [
+            "cita_id"
+          ],
+          "isUnique": true
+        },
+        "consulta_estudiante_idx": {
+          "name": "consulta_estudiante_idx",
+          "columns": [
+            "estudiante_id",
+            "appointment_starts_at"
+          ],
+          "isUnique": false
+        },
+        "consulta_medico_idx": {
+          "name": "consulta_medico_idx",
+          "columns": [
+            "medico_id",
+            "estudiante_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "consulta_cita_id_cita_id_fk": {
+          "name": "consulta_cita_id_cita_id_fk",
+          "tableFrom": "consulta",
+          "columnsFrom": [
+            "cita_id"
+          ],
+          "tableTo": "cita",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "consulta_estudiante_id_estudiante_usuario_id_fk": {
+          "name": "consulta_estudiante_id_estudiante_usuario_id_fk",
+          "tableFrom": "consulta",
+          "columnsFrom": [
+            "estudiante_id"
+          ],
+          "tableTo": "estudiante",
+          "columnsTo": [
+            "usuario_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "consulta_medico_id_medico_usuario_id_fk": {
+          "name": "consulta_medico_id_medico_usuario_id_fk",
+          "tableFrom": "consulta",
+          "columnsFrom": [
+            "medico_id"
+          ],
+          "tableTo": "medico",
+          "columnsTo": [
+            "usuario_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "consulta_late_check": {
+          "name": "consulta_late_check",
+          "value": "\"consulta\".\"late_record\" IN (0,1)"
+        },
+        "consulta_text_check": {
+          "name": "consulta_text_check",
+          "value": "length(\"consulta\".\"symptoms\") BETWEEN 1 AND 2000 AND length(\"consulta\".\"observations\") BETWEEN 1 AND 2000 AND length(coalesce(\"consulta\".\"physical_exam\", '')) <= 2000"
+        }
+      }
+    },
+    "consultorio": {
+      "name": "consultorio",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "location": {
+          "name": "location",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "consultorio_name_unique": {
+          "name": "consultorio_name_unique",
+          "columns": [
+            "name"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "contador_cita": {
+      "name": "contador_cita",
+      "columns": {
+        "year": {
+          "name": "year",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "last_number": {
+          "name": "last_number",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "contador_clinico": {
+      "name": "contador_clinico",
+      "columns": {
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "year": {
+          "name": "year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "last_number": {
+          "name": "last_number",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "contador_clinico_kind_year_pk": {
+          "columns": [
+            "kind",
+            "year"
+          ],
+          "name": "contador_clinico_kind_year_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "contador_clinico_kind_check": {
+          "name": "contador_clinico_kind_check",
+          "value": "\"contador_clinico\".\"kind\" IN ('HC','R','DM')"
+        }
+      }
+    },
+    "correo_simulado": {
+      "name": "correo_simulado",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "to_email": {
+          "name": "to_email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "usuario_id": {
+          "name": "usuario_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "subject": {
+          "name": "subject",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "body_text": {
+          "name": "body_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "contains_link": {
+          "name": "contains_link",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "correo_simulado_created_idx": {
+          "name": "correo_simulado_created_idx",
+          "columns": [
+            "created_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "correo_simulado_usuario_id_usuario_id_fk": {
+          "name": "correo_simulado_usuario_id_usuario_id_fk",
+          "tableFrom": "correo_simulado",
+          "columnsFrom": [
+            "usuario_id"
+          ],
+          "tableTo": "usuario",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "correo_contains_link_check": {
+          "name": "correo_contains_link_check",
+          "value": "\"correo_simulado\".\"contains_link\" IN (0,1)"
+        }
+      }
+    },
+    "descanso_medico": {
+      "name": "descanso_medico",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "consulta_id": {
+          "name": "consulta_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "starts_at": {
+          "name": "starts_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ends_at": {
+          "name": "ends_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "issued_at": {
+          "name": "issued_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "descanso_medico_code_unique": {
+          "name": "descanso_medico_code_unique",
+          "columns": [
+            "code"
+          ],
+          "isUnique": true
+        },
+        "descanso_medico_consulta_id_unique": {
+          "name": "descanso_medico_consulta_id_unique",
+          "columns": [
+            "consulta_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "descanso_medico_consulta_id_consulta_id_fk": {
+          "name": "descanso_medico_consulta_id_consulta_id_fk",
+          "tableFrom": "descanso_medico",
+          "columnsFrom": [
+            "consulta_id"
+          ],
+          "tableTo": "consulta",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "descanso_duration_check": {
+          "name": "descanso_duration_check",
+          "value": "\"descanso_medico\".\"ends_at\" = \"descanso_medico\".\"starts_at\" + 86400000"
+        }
+      }
+    },
+    "detalle_receta": {
+      "name": "detalle_receta",
+      "columns": {
+        "receta_id": {
+          "name": "receta_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "medicamento_id": {
+          "name": "medicamento_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "medication_name": {
+          "name": "medication_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "presentation": {
+          "name": "presentation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dose": {
+          "name": "dose",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "frequency": {
+          "name": "frequency",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "duration": {
+          "name": "duration",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "quantity": {
+          "name": "quantity",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "detalle_medicamento_unique": {
+          "name": "detalle_medicamento_unique",
+          "columns": [
+            "receta_id",
+            "medicamento_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "detalle_receta_receta_id_receta_id_fk": {
+          "name": "detalle_receta_receta_id_receta_id_fk",
+          "tableFrom": "detalle_receta",
+          "columnsFrom": [
+            "receta_id"
+          ],
+          "tableTo": "receta",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "detalle_receta_medicamento_id_medicamento_id_fk": {
+          "name": "detalle_receta_medicamento_id_medicamento_id_fk",
+          "tableFrom": "detalle_receta",
+          "columnsFrom": [
+            "medicamento_id"
+          ],
+          "tableTo": "medicamento",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "detalle_receta_receta_id_position_pk": {
+          "columns": [
+            "receta_id",
+            "position"
+          ],
+          "name": "detalle_receta_receta_id_position_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "detalle_position_check": {
+          "name": "detalle_position_check",
+          "value": "\"detalle_receta\".\"position\" BETWEEN 1 AND 10"
+        },
+        "detalle_text_check": {
+          "name": "detalle_text_check",
+          "value": "length(\"detalle_receta\".\"dose\") BETWEEN 1 AND 100 AND length(\"detalle_receta\".\"frequency\") BETWEEN 1 AND 100 AND length(\"detalle_receta\".\"duration\") BETWEEN 1 AND 100"
+        },
+        "detalle_quantity_check": {
+          "name": "detalle_quantity_check",
+          "value": "\"detalle_receta\".\"quantity\" BETWEEN 1 AND 999"
+        }
+      }
+    },
+    "diagnostico": {
+      "name": "diagnostico",
+      "columns": {
+        "consulta_id": {
+          "name": "consulta_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "rank": {
+          "name": "rank",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "diagnostico_code_unique": {
+          "name": "diagnostico_code_unique",
+          "columns": [
+            "consulta_id",
+            "code"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "diagnostico_consulta_id_consulta_id_fk": {
+          "name": "diagnostico_consulta_id_consulta_id_fk",
+          "tableFrom": "diagnostico",
+          "columnsFrom": [
+            "consulta_id"
+          ],
+          "tableTo": "consulta",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "diagnostico_code_codigo_cie10_code_fk": {
+          "name": "diagnostico_code_codigo_cie10_code_fk",
+          "tableFrom": "diagnostico",
+          "columnsFrom": [
+            "code"
+          ],
+          "tableTo": "codigo_cie10",
+          "columnsTo": [
+            "code"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "diagnostico_consulta_id_rank_pk": {
+          "columns": [
+            "consulta_id",
+            "rank"
+          ],
+          "name": "diagnostico_consulta_id_rank_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "diagnostico_rank_check": {
+          "name": "diagnostico_rank_check",
+          "value": "\"diagnostico\".\"rank\" IN ('primary','secondary')"
+        },
+        "diagnostico_type_check": {
+          "name": "diagnostico_type_check",
+          "value": "\"diagnostico\".\"type\" IN ('presumptive','definitive')"
+        }
+      }
+    },
+    "enlace_acceso": {
+      "name": "enlace_acceso",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "usuario_id": {
+          "name": "usuario_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "used_at": {
+          "name": "used_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "superseded_at": {
+          "name": "superseded_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "enlace_acceso_token_hash_unique": {
+          "name": "enlace_acceso_token_hash_unique",
+          "columns": [
+            "token_hash"
+          ],
+          "isUnique": true
+        },
+        "enlace_acceso_usuario_idx": {
+          "name": "enlace_acceso_usuario_idx",
+          "columns": [
+            "usuario_id",
+            "type",
+            "created_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "enlace_acceso_usuario_id_usuario_id_fk": {
+          "name": "enlace_acceso_usuario_id_usuario_id_fk",
+          "tableFrom": "enlace_acceso",
+          "columnsFrom": [
+            "usuario_id"
+          ],
+          "tableTo": "usuario",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "enlace_acceso_created_by_usuario_id_fk": {
+          "name": "enlace_acceso_created_by_usuario_id_fk",
+          "tableFrom": "enlace_acceso",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "tableTo": "usuario",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "enlace_acceso_type_check": {
+          "name": "enlace_acceso_type_check",
+          "value": "\"enlace_acceso\".\"type\" IN ('activation','reset')"
+        }
+      }
+    },
+    "escuela_profesional": {
+      "name": "escuela_profesional",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "faculty": {
+          "name": "faculty",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "escuela_profesional_name_unique": {
+          "name": "escuela_profesional_name_unique",
+          "columns": [
+            "name"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "especialidad": {
+      "name": "especialidad",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "schedule_info": {
+          "name": "schedule_info",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "bookable": {
+          "name": "bookable",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "weekdays": {
+          "name": "weekdays",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "opens_minute": {
+          "name": "opens_minute",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "closes_minute": {
+          "name": "closes_minute",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        }
+      },
+      "indexes": {
+        "especialidad_name_unique": {
+          "name": "especialidad_name_unique",
+          "columns": [
+            "name"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "especialidad_bookable_check": {
+          "name": "especialidad_bookable_check",
+          "value": "\"especialidad\".\"bookable\" IN (0,1)"
+        }
+      }
+    },
+    "estudiante": {
+      "name": "estudiante",
+      "columns": {
+        "usuario_id": {
+          "name": "usuario_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "student_code": {
+          "name": "student_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "escuela_profesional_id": {
+          "name": "escuela_profesional_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "estudiante_student_code_unique": {
+          "name": "estudiante_student_code_unique",
+          "columns": [
+            "student_code"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "estudiante_usuario_id_usuario_id_fk": {
+          "name": "estudiante_usuario_id_usuario_id_fk",
+          "tableFrom": "estudiante",
+          "columnsFrom": [
+            "usuario_id"
+          ],
+          "tableTo": "usuario",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "estudiante_escuela_profesional_id_escuela_profesional_id_fk": {
+          "name": "estudiante_escuela_profesional_id_escuela_profesional_id_fk",
+          "tableFrom": "estudiante",
+          "columnsFrom": [
+            "escuela_profesional_id"
+          ],
+          "tableTo": "escuela_profesional",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "estudiante_code_check": {
+          "name": "estudiante_code_check",
+          "value": "length(\"estudiante\".\"student_code\") = 8 AND \"estudiante\".\"student_code\" NOT GLOB '*[^0-9]*'"
+        }
+      }
+    },
+    "evento_seguridad": {
+      "name": "evento_seguridad",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "occurred_at": {
+          "name": "occurred_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "target_usuario_id": {
+          "name": "target_usuario_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "actor_usuario_id": {
+          "name": "actor_usuario_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "detail": {
+          "name": "detail",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "evento_seguridad_target_idx": {
+          "name": "evento_seguridad_target_idx",
+          "columns": [
+            "target_usuario_id",
+            "occurred_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "evento_seguridad_target_usuario_id_usuario_id_fk": {
+          "name": "evento_seguridad_target_usuario_id_usuario_id_fk",
+          "tableFrom": "evento_seguridad",
+          "columnsFrom": [
+            "target_usuario_id"
+          ],
+          "tableTo": "usuario",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "evento_seguridad_actor_usuario_id_usuario_id_fk": {
+          "name": "evento_seguridad_actor_usuario_id_usuario_id_fk",
+          "tableFrom": "evento_seguridad",
+          "columnsFrom": [
+            "actor_usuario_id"
+          ],
+          "tableTo": "usuario",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "guardia_operacion": {
+      "name": "guardia_operacion",
+      "columns": {
+        "ok": {
+          "name": "ok",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "guardia_ok_check": {
+          "name": "guardia_ok_check",
+          "value": "\"guardia_operacion\".\"ok\" = 1"
+        }
+      }
+    },
+    "historial_cambio_cita": {
+      "name": "historial_cambio_cita",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "cita_id": {
+          "name": "cita_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "occurred_at": {
+          "name": "occurred_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "actor_id": {
+          "name": "actor_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "from_starts_at": {
+          "name": "from_starts_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "to_starts_at": {
+          "name": "to_starts_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "from_medico_id": {
+          "name": "from_medico_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "to_medico_id": {
+          "name": "to_medico_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "late": {
+          "name": "late",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "detail": {
+          "name": "detail",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "historial_cita_idx": {
+          "name": "historial_cita_idx",
+          "columns": [
+            "cita_id",
+            "occurred_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "historial_cambio_cita_cita_id_cita_id_fk": {
+          "name": "historial_cambio_cita_cita_id_cita_id_fk",
+          "tableFrom": "historial_cambio_cita",
+          "columnsFrom": [
+            "cita_id"
+          ],
+          "tableTo": "cita",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "historial_cambio_cita_actor_id_usuario_id_fk": {
+          "name": "historial_cambio_cita_actor_id_usuario_id_fk",
+          "tableFrom": "historial_cambio_cita",
+          "columnsFrom": [
+            "actor_id"
+          ],
+          "tableTo": "usuario",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "historial_type_check": {
+          "name": "historial_type_check",
+          "value": "\"historial_cambio_cita\".\"type\" IN ('booked','rescheduled','cancelled','reschedule_required')"
+        },
+        "historial_late_check": {
+          "name": "historial_late_check",
+          "value": "\"historial_cambio_cita\".\"late\" IN (0,1)"
+        }
+      }
+    },
+    "historial_clinico": {
+      "name": "historial_clinico",
+      "columns": {
+        "estudiante_id": {
+          "name": "estudiante_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "number": {
+          "name": "number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "historial_clinico_number_unique": {
+          "name": "historial_clinico_number_unique",
+          "columns": [
+            "number"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "historial_clinico_estudiante_id_estudiante_usuario_id_fk": {
+          "name": "historial_clinico_estudiante_id_estudiante_usuario_id_fk",
+          "tableFrom": "historial_clinico",
+          "columnsFrom": [
+            "estudiante_id"
+          ],
+          "tableTo": "estudiante",
+          "columnsTo": [
+            "usuario_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "horario_atencion": {
+      "name": "horario_atencion",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "medico_id": {
+          "name": "medico_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "consultorio_id": {
+          "name": "consultorio_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "weekdays": {
+          "name": "weekdays",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "shift": {
+          "name": "shift",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "start_minute": {
+          "name": "start_minute",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "end_minute": {
+          "name": "end_minute",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "valid_from_at": {
+          "name": "valid_from_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "valid_to_at": {
+          "name": "valid_to_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "generated_until_at": {
+          "name": "generated_until_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "deactivated_at": {
+          "name": "deactivated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "horario_medico_idx": {
+          "name": "horario_medico_idx",
+          "columns": [
+            "medico_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "horario_atencion_medico_id_medico_usuario_id_fk": {
+          "name": "horario_atencion_medico_id_medico_usuario_id_fk",
+          "tableFrom": "horario_atencion",
+          "columnsFrom": [
+            "medico_id"
+          ],
+          "tableTo": "medico",
+          "columnsTo": [
+            "usuario_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "horario_atencion_consultorio_id_consultorio_id_fk": {
+          "name": "horario_atencion_consultorio_id_consultorio_id_fk",
+          "tableFrom": "horario_atencion",
+          "columnsFrom": [
+            "consultorio_id"
+          ],
+          "tableTo": "consultorio",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "horario_atencion_created_by_usuario_id_fk": {
+          "name": "horario_atencion_created_by_usuario_id_fk",
+          "tableFrom": "horario_atencion",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "tableTo": "usuario",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "horario_weekdays_check": {
+          "name": "horario_weekdays_check",
+          "value": "\"horario_atencion\".\"weekdays\" BETWEEN 1 AND 63"
+        },
+        "horario_shift_check": {
+          "name": "horario_shift_check",
+          "value": "(\"horario_atencion\".\"shift\" = 'morning' AND \"horario_atencion\".\"end_minute\" <= 780) OR (\"horario_atencion\".\"shift\" = 'afternoon' AND \"horario_atencion\".\"start_minute\" >= 780)"
+        },
+        "horario_minutes_check": {
+          "name": "horario_minutes_check",
+          "value": "\"horario_atencion\".\"start_minute\" >= 0 AND \"horario_atencion\".\"end_minute\" <= 1440 AND \"horario_atencion\".\"start_minute\" < \"horario_atencion\".\"end_minute\" AND \"horario_atencion\".\"start_minute\" % 30 = 0 AND \"horario_atencion\".\"end_minute\" % 30 = 0"
+        },
+        "horario_validity_check": {
+          "name": "horario_validity_check",
+          "value": "\"horario_atencion\".\"valid_from_at\" < \"horario_atencion\".\"valid_to_at\""
+        }
+      }
+    },
+    "medicamento": {
+      "name": "medicamento",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "presentation": {
+          "name": "presentation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "stock": {
+          "name": "stock",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "min_stock": {
+          "name": "min_stock",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "lot": {
+          "name": "lot",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "medicamento_code_unique": {
+          "name": "medicamento_code_unique",
+          "columns": [
+            "code"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "medicamento_stock_check": {
+          "name": "medicamento_stock_check",
+          "value": "\"medicamento\".\"stock\" >= 0 AND \"medicamento\".\"min_stock\" >= 0"
+        }
+      }
+    },
+    "medico": {
+      "name": "medico",
+      "columns": {
+        "usuario_id": {
+          "name": "usuario_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "cmp": {
+          "name": "cmp",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "especialidad_id": {
+          "name": "especialidad_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "medico_cmp_unique": {
+          "name": "medico_cmp_unique",
+          "columns": [
+            "cmp"
+          ],
+          "isUnique": true
+        },
+        "medico_especialidad_idx": {
+          "name": "medico_especialidad_idx",
+          "columns": [
+            "especialidad_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "medico_usuario_id_usuario_id_fk": {
+          "name": "medico_usuario_id_usuario_id_fk",
+          "tableFrom": "medico",
+          "columnsFrom": [
+            "usuario_id"
+          ],
+          "tableTo": "usuario",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "medico_especialidad_id_especialidad_id_fk": {
+          "name": "medico_especialidad_id_especialidad_id_fk",
+          "tableFrom": "medico",
+          "columnsFrom": [
+            "especialidad_id"
+          ],
+          "tableTo": "especialidad",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "medico_cmp_check": {
+          "name": "medico_cmp_check",
+          "value": "length(\"medico\".\"cmp\") BETWEEN 4 AND 6 AND \"medico\".\"cmp\" NOT GLOB '*[^0-9]*'"
+        }
+      }
+    },
+    "penalidad": {
+      "name": "penalidad",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "estudiante_id": {
+          "name": "estudiante_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "days": {
+          "name": "days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "starts_at": {
+          "name": "starts_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ends_at": {
+          "name": "ends_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "penalidad_estudiante_idx": {
+          "name": "penalidad_estudiante_idx",
+          "columns": [
+            "estudiante_id",
+            "status"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "penalidad_estudiante_id_estudiante_usuario_id_fk": {
+          "name": "penalidad_estudiante_id_estudiante_usuario_id_fk",
+          "tableFrom": "penalidad",
+          "columnsFrom": [
+            "estudiante_id"
+          ],
+          "tableTo": "estudiante",
+          "columnsTo": [
+            "usuario_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "penalidad_status_check": {
+          "name": "penalidad_status_check",
+          "value": "\"penalidad\".\"status\" IN ('active','completed','revoked')"
+        },
+        "penalidad_range_check": {
+          "name": "penalidad_range_check",
+          "value": "\"penalidad\".\"starts_at\" < \"penalidad\".\"ends_at\""
+        }
+      }
+    },
+    "preferencia_notificacion": {
+      "name": "preferencia_notificacion",
+      "columns": {
+        "usuario_id": {
+          "name": "usuario_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "notification_type": {
+          "name": "notification_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "email_enabled": {
+          "name": "email_enabled",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "preferencia_notificacion_usuario_id_usuario_id_fk": {
+          "name": "preferencia_notificacion_usuario_id_usuario_id_fk",
+          "tableFrom": "preferencia_notificacion",
+          "columnsFrom": [
+            "usuario_id"
+          ],
+          "tableTo": "usuario",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "preferencia_notificacion_usuario_id_notification_type_pk": {
+          "columns": [
+            "usuario_id",
+            "notification_type"
+          ],
+          "name": "preferencia_notificacion_usuario_id_notification_type_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "preferencia_type_check": {
+          "name": "preferencia_type_check",
+          "value": "\"preferencia_notificacion\".\"notification_type\" IN ('appointment_booked','appointment_cancelled','appointment_rescheduled','appointment_reminder','penalty')"
+        },
+        "preferencia_email_enabled_check": {
+          "name": "preferencia_email_enabled_check",
+          "value": "\"preferencia_notificacion\".\"email_enabled\" IN (0,1)"
+        }
+      }
+    },
+    "receta": {
+      "name": "receta",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "consulta_id": {
+          "name": "consulta_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "estudiante_id": {
+          "name": "estudiante_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "medico_id": {
+          "name": "medico_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "request_id": {
+          "name": "request_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "issued_at": {
+          "name": "issued_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "annulled_at": {
+          "name": "annulled_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "annul_reason": {
+          "name": "annul_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "receta_code_unique": {
+          "name": "receta_code_unique",
+          "columns": [
+            "code"
+          ],
+          "isUnique": true
+        },
+        "receta_request_id_unique": {
+          "name": "receta_request_id_unique",
+          "columns": [
+            "request_id"
+          ],
+          "isUnique": true
+        },
+        "receta_estudiante_idx": {
+          "name": "receta_estudiante_idx",
+          "columns": [
+            "estudiante_id",
+            "issued_at"
+          ],
+          "isUnique": false
+        },
+        "receta_consulta_idx": {
+          "name": "receta_consulta_idx",
+          "columns": [
+            "consulta_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "receta_consulta_id_consulta_id_fk": {
+          "name": "receta_consulta_id_consulta_id_fk",
+          "tableFrom": "receta",
+          "columnsFrom": [
+            "consulta_id"
+          ],
+          "tableTo": "consulta",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "receta_estudiante_id_estudiante_usuario_id_fk": {
+          "name": "receta_estudiante_id_estudiante_usuario_id_fk",
+          "tableFrom": "receta",
+          "columnsFrom": [
+            "estudiante_id"
+          ],
+          "tableTo": "estudiante",
+          "columnsTo": [
+            "usuario_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "receta_medico_id_medico_usuario_id_fk": {
+          "name": "receta_medico_id_medico_usuario_id_fk",
+          "tableFrom": "receta",
+          "columnsFrom": [
+            "medico_id"
+          ],
+          "tableTo": "medico",
+          "columnsTo": [
+            "usuario_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "receta_kind_check": {
+          "name": "receta_kind_check",
+          "value": "\"receta\".\"kind\" IN ('primary','complementary')"
+        },
+        "receta_annul_check": {
+          "name": "receta_annul_check",
+          "value": "(\"receta\".\"annulled_at\" IS NULL) = (\"receta\".\"annul_reason\" IS NULL) AND coalesce(length(\"receta\".\"annul_reason\") BETWEEN 5 AND 200, 1)"
+        }
+      }
+    },
+    "sesion": {
+      "name": "sesion",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "usuario_id": {
+          "name": "usuario_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "last_activity_at": {
+          "name": "last_activity_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "revoked_reason": {
+          "name": "revoked_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "sesion_token_hash_unique": {
+          "name": "sesion_token_hash_unique",
+          "columns": [
+            "token_hash"
+          ],
+          "isUnique": true
+        },
+        "sesion_usuario_idx": {
+          "name": "sesion_usuario_idx",
+          "columns": [
+            "usuario_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "sesion_usuario_id_usuario_id_fk": {
+          "name": "sesion_usuario_id_usuario_id_fk",
+          "tableFrom": "sesion",
+          "columnsFrom": [
+            "usuario_id"
+          ],
+          "tableTo": "usuario",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "sesion_revoked_reason_check": {
+          "name": "sesion_revoked_reason_check",
+          "value": "\"sesion\".\"revoked_reason\" IS NULL OR \"sesion\".\"revoked_reason\" IN ('logout','password_changed','password_reset','account_suspended','account_inactive')"
+        }
+      }
+    },
+    "signos_vitales": {
+      "name": "signos_vitales",
+      "columns": {
+        "consulta_id": {
+          "name": "consulta_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "bp_systolic": {
+          "name": "bp_systolic",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "bp_diastolic": {
+          "name": "bp_diastolic",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "heart_rate": {
+          "name": "heart_rate",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "respiratory_rate": {
+          "name": "respiratory_rate",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "temperature_tenths": {
+          "name": "temperature_tenths",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "oxygen_saturation": {
+          "name": "oxygen_saturation",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "weight_tenths": {
+          "name": "weight_tenths",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "height_cm": {
+          "name": "height_cm",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "signos_vitales_consulta_id_consulta_id_fk": {
+          "name": "signos_vitales_consulta_id_consulta_id_fk",
+          "tableFrom": "signos_vitales",
+          "columnsFrom": [
+            "consulta_id"
+          ],
+          "tableTo": "consulta",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "signos_ranges_check": {
+          "name": "signos_ranges_check",
+          "value": "coalesce(\"signos_vitales\".\"bp_systolic\" BETWEEN 60 AND 250, 1) AND coalesce(\"signos_vitales\".\"bp_diastolic\" BETWEEN 30 AND 150, 1)\n\t\t\t\tAND coalesce(\"signos_vitales\".\"heart_rate\" BETWEEN 30 AND 220, 1) AND coalesce(\"signos_vitales\".\"respiratory_rate\" BETWEEN 5 AND 60, 1)\n\t\t\t\tAND coalesce(\"signos_vitales\".\"temperature_tenths\" BETWEEN 340 AND 430, 1) AND coalesce(\"signos_vitales\".\"oxygen_saturation\" BETWEEN 50 AND 100, 1)\n\t\t\t\tAND coalesce(\"signos_vitales\".\"weight_tenths\" BETWEEN 200 AND 3000, 1) AND coalesce(\"signos_vitales\".\"height_cm\" BETWEEN 100 AND 230, 1)"
+        },
+        "signos_pressure_check": {
+          "name": "signos_pressure_check",
+          "value": "(\"signos_vitales\".\"bp_systolic\" IS NULL) = (\"signos_vitales\".\"bp_diastolic\" IS NULL) AND coalesce(\"signos_vitales\".\"bp_systolic\" > \"signos_vitales\".\"bp_diastolic\", 1)"
+        }
+      }
+    },
+    "tratamiento": {
+      "name": "tratamiento",
+      "columns": {
+        "consulta_id": {
+          "name": "consulta_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "instructions": {
+          "name": "instructions",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "duration_days": {
+          "name": "duration_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "tratamiento_consulta_id_consulta_id_fk": {
+          "name": "tratamiento_consulta_id_consulta_id_fk",
+          "tableFrom": "tratamiento",
+          "columnsFrom": [
+            "consulta_id"
+          ],
+          "tableTo": "consulta",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "tratamiento_check": {
+          "name": "tratamiento_check",
+          "value": "length(coalesce(\"tratamiento\".\"instructions\", '')) <= 2000 AND coalesce(\"tratamiento\".\"duration_days\" BETWEEN 1 AND 365, 1)"
+        }
+      }
+    },
+    "usuario": {
+      "name": "usuario",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'active'"
+        },
+        "status_reason": {
+          "name": "status_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "status_changed_at": {
+          "name": "status_changed_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "first_names": {
+          "name": "first_names",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "last_names": {
+          "name": "last_names",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dni": {
+          "name": "dni",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "phone": {
+          "name": "phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "search_text": {
+          "name": "search_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "password_hash": {
+          "name": "password_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "password_salt": {
+          "name": "password_salt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "password_iterations": {
+          "name": "password_iterations",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "password_changed_at": {
+          "name": "password_changed_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "activated_at": {
+          "name": "activated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "failed_login_count": {
+          "name": "failed_login_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "locked_until": {
+          "name": "locked_until",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "usuario_email_unique": {
+          "name": "usuario_email_unique",
+          "columns": [
+            "email"
+          ],
+          "isUnique": true
+        },
+        "usuario_dni_unique": {
+          "name": "usuario_dni_unique",
+          "columns": [
+            "dni"
+          ],
+          "isUnique": true
+        },
+        "usuario_role_idx": {
+          "name": "usuario_role_idx",
+          "columns": [
+            "role"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "usuario_created_by_usuario_id_fk": {
+          "name": "usuario_created_by_usuario_id_fk",
+          "tableFrom": "usuario",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "tableTo": "usuario",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "usuario_role_check": {
+          "name": "usuario_role_check",
+          "value": "\"usuario\".\"role\" IN ('student','doctor','admin')"
+        },
+        "usuario_status_check": {
+          "name": "usuario_status_check",
+          "value": "\"usuario\".\"status\" IN ('active','suspended','inactive')"
+        },
+        "usuario_email_lower_check": {
+          "name": "usuario_email_lower_check",
+          "value": "\"usuario\".\"email\" = lower(\"usuario\".\"email\")"
+        },
+        "usuario_email_domain_check": {
+          "name": "usuario_email_domain_check",
+          "value": "\"usuario\".\"email\" LIKE '%_@unsch.edu.pe'"
+        },
+        "usuario_dni_check": {
+          "name": "usuario_dni_check",
+          "value": "length(\"usuario\".\"dni\") = 8 AND \"usuario\".\"dni\" NOT GLOB '*[^0-9]*'"
+        },
+        "usuario_phone_check": {
+          "name": "usuario_phone_check",
+          "value": "\"usuario\".\"phone\" IS NULL OR (length(\"usuario\".\"phone\") = 9 AND \"usuario\".\"phone\" GLOB '9*' AND \"usuario\".\"phone\" NOT GLOB '*[^0-9]*')"
+        },
+        "usuario_first_names_check": {
+          "name": "usuario_first_names_check",
+          "value": "length(\"usuario\".\"first_names\") BETWEEN 1 AND 80"
+        },
+        "usuario_last_names_check": {
+          "name": "usuario_last_names_check",
+          "value": "length(\"usuario\".\"last_names\") BETWEEN 1 AND 80"
+        },
+        "usuario_failed_login_check": {
+          "name": "usuario_failed_login_check",
+          "value": "\"usuario\".\"failed_login_count\" >= 0"
+        }
+      }
+    }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  },
+  "internal": {
+    "indexes": {}
+  }
+}

@@ -230,10 +230,12 @@ async function loadSchedule(db: Db, id: string, version: number): Promise<Schedu
 const sameVersion = (id: string, version: number) =>
 	sql`EXISTS (SELECT 1 FROM horario_atencion WHERE id = ${id} AND version = ${version} AND deactivated_at IS NULL)`;
 
+/** Un bloque con un paciente que ya llegó no se retira ni se mueve (feature 003, FR-007). */
 async function futureBlocks(db: Db, scheduleId: string, now: number) {
 	return db.all<{ id: string; startsAt: number }>(sql`
 		SELECT id, starts_at AS startsAt FROM bloque_horario
-		WHERE horario_id = ${scheduleId} AND retired_at IS NULL AND starts_at > ${now}`);
+		WHERE horario_id = ${scheduleId} AND retired_at IS NULL AND starts_at > ${now}
+			AND NOT EXISTS (SELECT 1 FROM cita c WHERE c.bloque_id = bloque_horario.id AND c.status = 'scheduled' AND c.arrived_at IS NOT NULL)`);
 }
 
 function retireStatement(blockIds: string[], now: number): Statement {

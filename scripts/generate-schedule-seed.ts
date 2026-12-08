@@ -56,6 +56,8 @@ const slots = [...byKey.values()].sort((a, b) => a.startsAt - b.startsAt);
 const blockId = (slot: Slot) => `blk-${slot.doctorId.replace("usr-medico-", "")}-${slot.startsAt}`;
 
 const used = new Set<string>();
+// Sin horas repetidas: un estudiante no puede tener dos citas a la vez (la base rechaza la segunda).
+const usedTimes = new Set<number>();
 
 /** El `index`-ésimo bloque libre del médico, hacia el futuro (desde 2 días) o hacia el pasado. */
 function pick(doctor: string, direction: "future" | "past", index = 0): Slot {
@@ -63,12 +65,14 @@ function pick(doctor: string, direction: "future" | "past", index = 0): Slot {
 		(slot) =>
 			slot.doctorId === `usr-medico-${doctor}` &&
 			!used.has(blockId(slot)) &&
+			!usedTimes.has(slot.startsAt) &&
 			(direction === "future" ? slot.startsAt > now + 2 * DAY_MS : slot.startsAt < now - DAY_MS),
 	);
 	if (direction === "past") candidates.reverse();
 	const slot = candidates[index * 9];
 	if (!slot) throw new Error(`Sin bloques ${direction} para ${doctor}`);
 	used.add(blockId(slot));
+	usedTimes.add(slot.startsAt);
 	return slot;
 }
 

@@ -1,0 +1,180 @@
+openapi: 3.1.0
+info:
+  title: Bienestar UNSCH — Historial clínico (CU-13, CU-14)
+  version: 1.0.0
+  description: |
+    Historial propio del estudiante e historial de los pacientes del médico (RF18, RF19). Un recurso
+    ajeno o inexistente responde 403 CLINICAL_ACCESS_DENIED, con el mismo cuerpo.
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+paths:
+  /me/clinical-record:
+    get:
+      operationId: getMyClinicalRecord
+      summary: Tarjeta, conteos y atenciones (FR-027, FR-030)
+      parameters: [{ $ref: '#/components/parameters/Page' }]
+      responses:
+        '200': { $ref: '#/components/responses/Record' }
+  /doctor/patients:
+    get:
+      operationId: searchPatients
+      summary: Buscar entre mis pacientes (FR-028)
+      parameters:
+        - { name: q, in: query, description: Nombre, apellidos o código., schema: { type: string, maxLength: 60 } }
+      responses:
+        '200':
+          description: Hasta 20 pacientes.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Patient' } }
+  /doctor/patients/{studentId}/record:
+    parameters: [{ $ref: '#/components/parameters/StudentId' }]
+    get:
+      operationId: getPatientRecord
+      summary: Historial de un paciente; registra el acceso (FR-027, FR-029)
+      parameters: [{ $ref: '#/components/parameters/Page' }]
+      responses:
+        '200': { $ref: '#/components/responses/Record' }
+        '403': { description: CLINICAL_ACCESS_DENIED. }
+  /doctor/patients/{studentId}/antecedents:
+    parameters: [{ $ref: '#/components/parameters/StudentId' }]
+    put:
+      operationId: updateAntecedents
+      summary: Editar antecedentes con auditoría (FR-025, FR-026)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: '#/components/schemas/AntecedentFields' }
+                - type: object
+                  required: [version]
+                  properties:
+                    version: { type: integer }
+      responses:
+        '200':
+          description: Antecedentes actualizados.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Antecedents' }
+        '403': { description: CLINICAL_ACCESS_DENIED. }
+        '409': { description: ANTECEDENTS_CHANGED. }
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: __Host-bienestar_session }
+  parameters:
+    Page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+    StudentId: { name: studentId, in: path, required: true, schema: { type: string } }
+  responses:
+    Record:
+      description: Historial con 10 atenciones por página.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [patient, antecedents, counts, consultations, meta]
+            properties:
+              patient: { $ref: '#/components/schemas/Patient' }
+              antecedents: { $ref: '#/components/schemas/Antecedents' }
+              counts:
+                type: object
+                required: [consultations, prescriptions]
+                properties:
+                  consultations: { type: integer }
+                  prescriptions: { type: integer }
+              consultations: { type: array, items: { $ref: '#/components/schemas/Consultation' } }
+              meta: { $ref: '../../001-base-access-user-admin/contracts/common.openapi.yaml#/components/schemas/PageMeta' }
+  schemas:
+    Patient:
+      type: object
+      required: [id, fullName, initials, studentCode, school, recordNumber]
+      properties:
+        id: { type: string }
+        fullName: { type: string }
+        initials: { type: string }
+        studentCode: { type: string }
+        school: { type: string }
+        recordNumber: { type: string }
+    AntecedentFields:
+      type: object
+      required: [bloodType, allergies, clinicalRisk, riskNote, vaccination, vaccinationNote]
+      properties:
+        bloodType: { type: [string, 'null'], enum: [A+, A-, B+, B-, AB+, AB-, O+, O-, null] }
+        allergies: { type: [string, 'null'], maxLength: 500 }
+        clinicalRisk: { type: [string, 'null'], enum: [low, moderate, high, null] }
+        riskNote: { type: [string, 'null'], maxLength: 200 }
+        vaccination: { type: [string, 'null'], enum: [complete, incomplete, null] }
+        vaccinationNote: { type: [string, 'null'], maxLength: 200 }
+    Antecedents:
+      allOf:
+        - { $ref: '#/components/schemas/AntecedentFields' }
+        - type: object
+          required: [version, updatedAt, updatedByName]
+          properties:
+            version: { type: integer }
+            updatedAt: { type: [integer, 'null'] }
+            updatedByName: { type: [string, 'null'] }
+    Consultation:
+      type: object
+      required: [id, appointmentCode, specialty, doctor, startsAt, registeredAt, lateRecord, vitals, symptoms, physicalExam, diagnoses, instructions, treatmentDays, observations, prescriptions, restCertificate, addenda, actions]
+      properties:
+        id: { type: string }
+        appointmentCode: { type: string }
+        specialty: { type: string }
+        doctor:
+          type: object
+          required: [fullName, licenseNumber]
+          properties:
+            fullName: { type: string }
+            licenseNumber: { type: string }
+        startsAt: { type: integer }
+        registeredAt: { type: integer }
+        lateRecord: { type: boolean }
+        vitals:
+          oneOf:
+            - { type: 'null' }
+            - { $ref: './consultations.openapi.yaml#/components/schemas/ConsultationInput/properties/vitals' }
+        symptoms: { type: string }
+        physicalExam: { type: [string, 'null'] }
+        diagnoses:
+          type: array
+          items:
+            type: object
+            required: [rank, code, description, type]
+            properties:
+              rank: { type: string, enum: [primary, secondary] }
+              code: { type: string }
+              description: { type: string }
+              type: { type: string, enum: [presumptive, definitive] }
+        instructions: { type: [string, 'null'] }
+        treatmentDays: { type: [integer, 'null'] }
+        observations: { type: string }
+        prescriptions: { type: array, items: { $ref: './prescriptions.openapi.yaml#/components/schemas/Prescription' } }
+        restCertificate:
+          oneOf:
+            - { type: 'null' }
+            - { type: object, required: [id, code], properties: { id: { type: string }, code: { type: string } } }
+        addenda: { type: array, items: { $ref: '#/components/schemas/Addendum' } }
+        actions:
+          type: object
+          description: Falsos para el estudiante.
+          required: [canAddAddendum, canAddPrescription]
+          properties:
+            canAddAddendum: { type: boolean }
+            canAddPrescription: { type: boolean }
+    Addendum:
+      type: object
+      required: [id, text, authorName, createdAt, kind]
+      properties:
+        id: { type: string }
+        text: { type: string }
+        authorName: { type: string }
+        createdAt: { type: integer }
+        kind: { type: string, enum: [manual, prescription_issued, prescription_annulled] }

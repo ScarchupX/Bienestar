@@ -432,6 +432,7 @@ export async function updateUser(
 				condition: sql`c.medico_id = ${id}`,
 				confirmedAppointmentIds: input.confirmedAppointmentIds,
 				reason: "El médico cambió de especialidad.",
+				leavingDoctorId: id,
 				actorId,
 				now,
 				unchanged: sameUserVersion(id, input.version),
@@ -499,6 +500,7 @@ export async function changeUserStatus(
 	if (current.role === "doctor" && input.status !== "active") {
 		await runWithAffected(db, {
 			condition: sql`c.medico_id = ${userId}`,
+			leavingDoctorId: userId,
 			confirmedAppointmentIds: input.confirmedAppointmentIds,
 			reason,
 			actorId,
