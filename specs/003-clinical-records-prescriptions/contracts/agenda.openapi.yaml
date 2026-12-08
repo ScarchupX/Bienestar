@@ -1,0 +1,155 @@
+openapi: 3.1.0
+info:
+  title: Bienestar UNSCH — Agenda del médico (CU-09)
+  version: 1.0.0
+  description: |
+    Agenda, pacientes en espera, llegada e inasistencia (RF11, RF14; RN06). Solo rol doctor y sus
+    propias citas. Una cita ajena responde 404.
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+paths:
+  /doctor/agenda:
+    get:
+      operationId: getDoctorDay
+      summary: Bloques y citas de un día (FR-001)
+      parameters:
+        - { name: date, in: query, description: 'Fecha de Lima; por defecto hoy.', schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Bloques en orden horario.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [date, slots]
+                properties:
+                  date: { type: string, format: date }
+                  slots: { type: array, items: { $ref: '#/components/schemas/AgendaSlot' } }
+  /doctor/agenda/week:
+    get:
+      operationId: getDoctorWeek
+      summary: Citas por día de lunes a sábado (FR-002)
+      parameters:
+        - { name: date, in: query, description: Cualquier día de la semana., schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Seis días.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [weekStart, days]
+                properties:
+                  weekStart: { type: string, format: date }
+                  days:
+                    type: array
+                    items:
+                      type: object
+                      required: [date, appointments]
+                      properties:
+                        date: { type: string, format: date }
+                        appointments: { type: integer, description: Programadas, atendidas e inasistencias. }
+  /doctor/waiting:
+    get:
+      operationId: listWaitingPatients
+      summary: Pacientes en espera (FR-006)
+      responses:
+        '200':
+          description: Citas con llegada y sin consulta, por hora de la cita.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/DoctorAppointment' } }
+  /doctor/appointments/{id}/arrival:
+    parameters: [{ $ref: '#/components/parameters/AppointmentId' }]
+    post:
+      operationId: markArrival
+      summary: Marcar "Llegó" (FR-003, FR-003a)
+      responses:
+        '200': { $ref: '#/components/responses/OneAppointment' }
+        '404': { description: Cita inexistente o ajena. }
+        '409': { description: ARRIVAL_NOT_ALLOWED. }
+  /doctor/appointments/{id}/arrival/undo:
+    parameters: [{ $ref: '#/components/parameters/AppointmentId' }]
+    post:
+      operationId: undoArrival
+      summary: Deshacer la llegada (FR-005a)
+      responses:
+        '200': { $ref: '#/components/responses/OneAppointment' }
+        '409': { description: ARRIVAL_UNDO_NOT_ALLOWED. }
+  /doctor/appointments/{id}/no-show:
+    parameters: [{ $ref: '#/components/parameters/AppointmentId' }]
+    post:
+      operationId: markNoShow
+      summary: Marcar inasistencia (FR-004; RN06)
+      responses:
+        '200': { $ref: '#/components/responses/OneAppointment' }
+        '409': { description: NO_SHOW_TOO_EARLY o NO_SHOW_NOT_ALLOWED. }
+  /doctor/appointments/{id}/no-show/undo:
+    parameters: [{ $ref: '#/components/parameters/AppointmentId' }]
+    post:
+      operationId: undoNoShow
+      summary: Deshacer la inasistencia (FR-005)
+      responses:
+        '200': { $ref: '#/components/responses/OneAppointment' }
+        '409': { description: NO_SHOW_UNDO_NOT_ALLOWED. }
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: __Host-bienestar_session }
+  parameters:
+    AppointmentId: { name: id, in: path, required: true, schema: { type: string } }
+  responses:
+    OneAppointment:
+      description: La cita actualizada.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/DoctorAppointment' }
+  schemas:
+    AgendaSlot:
+      type: object
+      required: [startsAt, endsAt, state, closureReason, appointments]
+      properties:
+        startsAt: { type: integer }
+        endsAt: { type: integer }
+        state: { type: string, enum: [free, booked, closed] }
+        closureReason: { type: [string, 'null'] }
+        appointments:
+          description: 'Puede incluir canceladas además de la vigente.'
+          type: array
+          items: { $ref: '#/components/schemas/DoctorAppointment' }
+    DoctorAppointment:
+      type: object
+      required: [id, code, status, startsAt, student, reason, arrivedAt, lateRecord, overdue, hasConsultation, actions]
+      properties:
+        id: { type: string }
+        code: { type: string, examples: [C-2026-00012] }
+        status: { type: string, enum: [scheduled, attended, cancelled, no_show, reschedule_required] }
+        startsAt: { type: integer }
+        student:
+          type: object
+          required: [id, fullName, initials, studentCode]
+          properties:
+            id: { type: string }
+            fullName: { type: string }
+            initials: { type: string }
+            studentCode: { type: string }
+        reason: { type: [string, 'null'], description: Solo en programadas y atendidas (FR-001). }
+        arrivedAt: { type: [integer, 'null'] }
+        lateRecord: { type: boolean }
+        overdue: { type: boolean, description: Con llegada y más de 3 días sin consulta (FR-006). }
+        hasConsultation: { type: boolean }
+        actions:
+          type: object
+          required: [canMarkArrival, canUndoArrival, canMarkNoShow, noShowAllowedAt, canUndoNoShow, canAttend]
+          properties:
+            canMarkArrival: { type: boolean }
+            canUndoArrival: { type: boolean }
+            canMarkNoShow: { type: boolean }
+            noShowAllowedAt: { type: [integer, 'null'] }
+            canUndoNoShow: { type: boolean }
+            canAttend: { type: boolean }

@@ -1,0 +1,264 @@
+openapi: 3.1.0
+info:
+  title: Bienestar UNSCH — Ficha de atención y consultas (CU-12, CU-14)
+  version: 1.0.0
+  description: |
+    Ficha, borrador, guardado atómico y adendas (RF16, RF17, RF20). Solo rol doctor. Una consulta
+    guardada no tiene operaciones de edición ni de borrado (FR-019).
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+paths:
+  /doctor/clinical-catalogs:
+    get:
+      operationId: getClinicalCatalogs
+      summary: Catálogos CIE-10 y de medicamentos (FR-012, FR-021)
+      responses:
+        '200':
+          description: Catálogos completos; se filtran en el cliente.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [diagnoses, medications]
+                properties:
+                  diagnoses:
+                    type: array
+                    items:
+                      type: object
+                      required: [code, description]
+                      properties:
+                        code: { type: string }
+                        description: { type: string }
+                  medications: { type: array, items: { $ref: '#/components/schemas/Medication' } }
+  /doctor/appointments/{id}/attention:
+    parameters: [{ $ref: '#/components/parameters/AppointmentId' }]
+    get:
+      operationId: getAttentionForm
+      summary: Datos de la ficha y borrador (FR-008, FR-010)
+      responses:
+        '200':
+          description: Ficha de una cita propia con llegada.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [appointmentId, appointmentCode, startsAt, arrivedAt, lateRecord, bookingReason, student, draft]
+                properties:
+                  appointmentId: { type: string }
+                  appointmentCode: { type: string }
+                  startsAt: { type: integer }
+                  arrivedAt: { type: integer }
+                  lateRecord: { type: boolean }
+                  bookingReason: { type: [string, 'null'] }
+                  student:
+                    type: object
+                    required: [id, fullName, initials, studentCode, school, recordNumber]
+                    properties:
+                      id: { type: string }
+                      fullName: { type: string }
+                      initials: { type: string }
+                      studentCode: { type: string }
+                      school: { type: string }
+                      recordNumber: { type: string, examples: [HC-2026-0001] }
+                  draft:
+                    oneOf:
+                      - { type: 'null' }
+                      - type: object
+                        required: [content, version, updatedAt]
+                        properties:
+                          content: { $ref: '#/components/schemas/ConsultationDraft' }
+                          version: { type: integer }
+                          updatedAt: { type: integer }
+        '404': { description: Cita inexistente o ajena. }
+        '409': { description: ATTENTION_NOT_ALLOWED o CONSULTATION_ALREADY_SAVED. }
+  /doctor/appointments/{id}/draft:
+    parameters: [{ $ref: '#/components/parameters/AppointmentId' }]
+    put:
+      operationId: saveDraft
+      summary: Autoguardado (FR-016)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content, version, editorId]
+              properties:
+                content: { $ref: '#/components/schemas/ConsultationDraft' }
+                version: { type: integer, minimum: 0, description: 0 si aún no hay borrador. }
+                editorId: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Guardado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [version, updatedAt]
+                properties:
+                  version: { type: integer }
+                  updatedAt: { type: integer }
+        '409': { description: DRAFT_STALE, ATTENTION_NOT_ALLOWED o CONSULTATION_ALREADY_SAVED. }
+  /doctor/appointments/{id}/consultation:
+    parameters: [{ $ref: '#/components/parameters/AppointmentId' }]
+    post:
+      operationId: saveConsultation
+      summary: Guardar Consulta, todo o nada (FR-015, FR-017, FR-018)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: '#/components/schemas/ConsultationInput' }
+                - type: object
+                  required: [symptoms, observations, primaryDiagnosis, draftVersion, editorId]
+                  properties:
+                    draftVersion: { type: integer, minimum: 0 }
+                    editorId:
+                      type: string
+                      format: uuid
+                      description: 'Una versión antigua se acepta si el último guardado fue de esta pestaña.'
+      responses:
+        '201':
+          description: Consulta registrada.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [consultationId, prescription, restCertificate]
+                properties:
+                  consultationId: { type: string }
+                  prescription:
+                    oneOf:
+                      - { type: 'null' }
+                      - { type: object, required: [id, code], properties: { id: { type: string }, code: { type: string } } }
+                  restCertificate:
+                    oneOf:
+                      - { type: 'null' }
+                      - { type: object, required: [id, code], properties: { id: { type: string }, code: { type: string } } }
+        '400': { description: VALIDATION_ERROR con el mensaje de FR-015 y los campos. }
+        '404': { description: Cita inexistente o ajena. }
+        '409': { description: CONSULTATION_ALREADY_SAVED, ATTENTION_NOT_ALLOWED, DRAFT_STALE o MEDICATION_EXPIRED. }
+  /doctor/consultations/{id}:
+    parameters: [{ $ref: '#/components/parameters/ConsultationId' }]
+    get:
+      operationId: getConsultation
+      summary: Ver una consulta de un paciente; registra el acceso (FR-029)
+      responses:
+        '200':
+          description: La consulta.
+          content:
+            application/json:
+              schema: { $ref: './clinical-record.openapi.yaml#/components/schemas/Consultation' }
+        '403': { description: CLINICAL_ACCESS_DENIED. }
+  /doctor/consultations/{id}/addenda:
+    parameters: [{ $ref: '#/components/parameters/ConsultationId' }]
+    post:
+      operationId: addAddendum
+      summary: Agregar una adenda a una consulta propia (FR-019)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string, minLength: 5, maxLength: 1000 }
+      responses:
+        '201':
+          description: Adenda creada.
+          content:
+            application/json:
+              schema: { $ref: './clinical-record.openapi.yaml#/components/schemas/Addendum' }
+        '403': { description: CLINICAL_ACCESS_DENIED (consulta ajena o inexistente). }
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: __Host-bienestar_session }
+  parameters:
+    AppointmentId: { name: id, in: path, required: true, schema: { type: string } }
+    ConsultationId: { name: id, in: path, required: true, schema: { type: string } }
+  schemas:
+    Medication:
+      type: object
+      required: [id, name, presentation, lowStock, expired]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        presentation: { type: string }
+        lowStock: { type: boolean }
+        expired: { type: boolean }
+    Diagnosis:
+      type: object
+      required: [code, type]
+      properties:
+        code: { type: string }
+        type: { type: string, enum: [presumptive, definitive] }
+    PrescriptionItemInput:
+      type: object
+      required: [medicationId, dose, frequency, duration, quantity]
+      properties:
+        medicationId: { type: string }
+        dose: { type: string, minLength: 1, maxLength: 100 }
+        frequency: { type: string, minLength: 1, maxLength: 100 }
+        duration: { type: string, minLength: 1, maxLength: 100 }
+        quantity: { type: integer, minimum: 1, maximum: 999 }
+    ConsultationDraft:
+      type: object
+      description: |
+        Lo escrito hasta ahora. Mismas claves que ConsultationInput, todas opcionales y sin rangos ni
+        mínimos: solo límites de tamaño.
+      properties:
+        vitals:
+          type: object
+          additionalProperties: { type: [number, 'null'] }
+        symptoms: { type: string, maxLength: 2000 }
+        physicalExam: { type: string, maxLength: 2000 }
+        primaryDiagnosis: { $ref: '#/components/schemas/DraftDiagnosis' }
+        secondaryDiagnosis: { $ref: '#/components/schemas/DraftDiagnosis' }
+        instructions: { type: string, maxLength: 2000 }
+        treatmentDays: { type: [number, 'null'] }
+        prescriptionItems:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            properties:
+              medicationId: { type: string, maxLength: 64 }
+              dose: { type: string, maxLength: 100 }
+              frequency: { type: string, maxLength: 100 }
+              duration: { type: string, maxLength: 100 }
+              quantity: { type: [number, 'null'] }
+        observations: { type: string, maxLength: 2000 }
+        restCertificate: { type: boolean }
+    DraftDiagnosis:
+      type: object
+      properties:
+        code: { type: string, maxLength: 10 }
+        type: { type: string, enum: [presumptive, definitive] }
+    ConsultationInput:
+      type: object
+      properties:
+        vitals:
+          type: object
+          properties:
+            bpSystolic: { type: integer, minimum: 60, maximum: 250 }
+            bpDiastolic: { type: integer, minimum: 30, maximum: 150 }
+            heartRate: { type: integer, minimum: 30, maximum: 220 }
+            respiratoryRate: { type: integer, minimum: 5, maximum: 60 }
+            temperature: { type: number, minimum: 34, maximum: 43, multipleOf: 0.1 }
+            oxygenSaturation: { type: integer, minimum: 50, maximum: 100 }
+            weight: { type: number, minimum: 20, maximum: 300, multipleOf: 0.1 }
+            height: { type: integer, minimum: 100, maximum: 230 }
+        symptoms: { type: string, maxLength: 2000 }
+        physicalExam: { type: string, maxLength: 2000 }
+        primaryDiagnosis: { $ref: '#/components/schemas/Diagnosis' }
+        secondaryDiagnosis: { $ref: '#/components/schemas/Diagnosis' }
+        instructions: { type: string, maxLength: 2000 }
+        treatmentDays: { type: integer, minimum: 1, maximum: 365 }
+        prescriptionItems: { type: array, maxItems: 10, items: { $ref: '#/components/schemas/PrescriptionItemInput' } }
+        observations: { type: string, maxLength: 2000 }
+        restCertificate: { type: boolean }

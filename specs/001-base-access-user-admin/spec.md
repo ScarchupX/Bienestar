@@ -418,7 +418,7 @@ contraseña y las preferencias de notificación, cerrar sesión y verificar que 
   restablecimiento de contraseña con las mismas reglas de FR-022 y FR-023; el administrador no ve ni
   fija la contraseña resultante (con el riesgo aceptado y controlado de FR-027).
 - **FR-033** (RF01, RF03 / CU-03): Ningún usuario ni dato DEBE eliminarse físicamente; desactivar es
-  una baja lógica.
+  una baja lógica. Única excepción: los borradores de la ficha de atención (feature 003, FR-016).
 
 **Auditoría y privacidad**
 

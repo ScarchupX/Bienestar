@@ -1,0 +1,187 @@
+openapi: 3.1.0
+info:
+  title: Bienestar UNSCH — Recetas y constancias de descanso (CU-17)
+  version: 1.0.0
+  description: |
+    Recetas y constancias (RF23). La vista imprimible es una página del frontend que usa estos datos.
+    Un recurso ajeno o inexistente responde 403 CLINICAL_ACCESS_DENIED.
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+paths:
+  /me/prescriptions:
+    get:
+      operationId: listMyPrescriptions
+      summary: Mis recetas, de la más reciente a la más antigua (FR-031)
+      responses:
+        '200':
+          description: Todas las recetas del estudiante.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Prescription' } }
+  /me/prescriptions/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      operationId: getMyPrescription
+      summary: Datos para imprimir mi receta (FR-023)
+      responses:
+        '200': { $ref: '#/components/responses/PrintablePrescription' }
+        '403': { description: CLINICAL_ACCESS_DENIED. }
+  /me/rest-certificates/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      operationId: getMyRestCertificate
+      summary: Datos para imprimir mi constancia (FR-023a)
+      responses:
+        '200': { $ref: '#/components/responses/PrintableCertificate' }
+        '403': { description: CLINICAL_ACCESS_DENIED. }
+  /doctor/prescriptions/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      operationId: getPatientPrescription
+      summary: Receta de un paciente; registra el acceso (FR-029)
+      responses:
+        '200': { $ref: '#/components/responses/PrintablePrescription' }
+        '403': { description: CLINICAL_ACCESS_DENIED. }
+  /doctor/rest-certificates/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      operationId: getPatientRestCertificate
+      summary: Constancia de un paciente; registra el acceso (FR-029)
+      responses:
+        '200': { $ref: '#/components/responses/PrintableCertificate' }
+        '403': { description: CLINICAL_ACCESS_DENIED. }
+  /doctor/consultations/{id}/prescriptions:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      operationId: issueComplementaryPrescription
+      summary: Receta complementaria (FR-022a)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [requestId, items]
+              properties:
+                requestId: { type: string, format: uuid, description: Repetirlo devuelve la misma receta. }
+                items:
+                  type: array
+                  minItems: 1
+                  maxItems: 10
+                  items: { $ref: './consultations.openapi.yaml#/components/schemas/PrescriptionItemInput' }
+      responses:
+        '201': { $ref: '#/components/responses/OnePrescription' }
+        '200': { $ref: '#/components/responses/OnePrescription' }
+        '403': { description: CLINICAL_ACCESS_DENIED. }
+        '409': { description: PRESCRIPTION_WINDOW_CLOSED, PRESCRIPTION_LIMIT o MEDICATION_EXPIRED. }
+  /doctor/prescriptions/{id}/annul:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      operationId: annulPrescription
+      summary: Anular una receta propia (FR-022b)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 5, maxLength: 200 }
+      responses:
+        '200': { $ref: '#/components/responses/OnePrescription' }
+        '403': { description: CLINICAL_ACCESS_DENIED. }
+        '409': { description: PRESCRIPTION_NOT_ANNULLABLE. }
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: __Host-bienestar_session }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string } }
+  responses:
+    OnePrescription:
+      description: La receta.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Prescription' }
+    PrintablePrescription:
+      description: Receta con los datos de la hoja impresa.
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: '#/components/schemas/Prescription' }
+              - type: object
+                required: [student, recordNumber, appointmentCode, primaryDiagnosis]
+                properties:
+                  student: { $ref: '#/components/schemas/PrintStudent' }
+                  recordNumber: { type: string }
+                  appointmentCode: { type: string }
+                  primaryDiagnosis:
+                    type: object
+                    required: [code, description]
+                    properties:
+                      code: { type: string }
+                      description: { type: string }
+    PrintableCertificate:
+      description: Constancia sin ningún dato clínico.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [id, code, issuedAt, startsAt, endsAt, student, doctor]
+            properties:
+              id: { type: string }
+              code: { type: string, examples: [DM-2026-00001] }
+              issuedAt: { type: integer }
+              startsAt: { type: integer }
+              endsAt: { type: integer }
+              student: { $ref: '#/components/schemas/PrintStudent' }
+              doctor: { $ref: '#/components/schemas/PrintDoctor' }
+  schemas:
+    PrintStudent:
+      type: object
+      required: [fullName, studentCode]
+      properties:
+        fullName: { type: string }
+        studentCode: { type: string }
+    PrintDoctor:
+      type: object
+      required: [fullName, specialty, licenseNumber]
+      properties:
+        fullName: { type: string }
+        specialty: { type: string }
+        licenseNumber: { type: string }
+    Prescription:
+      type: object
+      required: [id, code, kind, issuedAt, doctor, items, annulment, canAnnul]
+      properties:
+        id: { type: string }
+        code: { type: string, examples: [R-2026-00045] }
+        kind: { type: string, enum: [primary, complementary] }
+        issuedAt: { type: integer }
+        doctor: { $ref: '#/components/schemas/PrintDoctor' }
+        items:
+          type: array
+          items:
+            type: object
+            required: [medicationId, name, presentation, dose, frequency, duration, quantity]
+            properties:
+              medicationId: { type: string }
+              name: { type: string }
+              presentation: { type: string }
+              dose: { type: string }
+              frequency: { type: string }
+              duration: { type: string }
+              quantity: { type: integer }
+        annulment:
+          oneOf:
+            - { type: 'null' }
+            - { type: object, required: [at, reason], properties: { at: { type: integer }, reason: { type: string } } }
+        canAnnul: { type: boolean }
