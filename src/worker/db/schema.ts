@@ -431,6 +431,13 @@ export const penalidad = sqliteTable(
 		startsAt: integer("starts_at").notNull(),
 		endsAt: integer("ends_at").notNull(),
 		createdAt: integer("created_at").notNull(),
+		// Feature 004. Sin CHECK para no recrear la tabla: la regla de revocación va en triggers.
+		revokedAt: integer("revoked_at"),
+		revokedBy: text("revoked_by").references(() => usuario.id),
+		revokeReason: text("revoke_reason"),
+		firstCitaId: text("first_cita_id").references(() => cita.id),
+		secondCitaId: text("second_cita_id").references(() => cita.id),
+		completedAt: integer("completed_at"),
 	},
 	(table) => [
 		check("penalidad_status_check", sql`${table.status} IN ('active','completed','revoked')`),
@@ -600,6 +607,8 @@ export const medicamento = sqliteTable(
 		lot: text("lot").notNull(),
 		/** Instante en que deja de ser válido. */
 		expiresAt: integer("expires_at").notNull(),
+		/** Feature 004: control de edición concurrente del catálogo. */
+		version: integer("version").notNull().default(1),
 	},
 	(t) => [check("medicamento_stock_check", sql`${t.stock} >= 0 AND ${t.minStock} >= 0`)],
 );
@@ -749,6 +758,154 @@ export const auditoriaClinica = sqliteTable(
 		),
 		index("auditoria_estudiante_idx").on(t.estudianteId, t.occurredAt),
 		index("auditoria_actor_idx").on(t.actorId, t.occurredAt),
+	],
+);
+
+/* Feature 004: gestión de la DBU (specs/004-dbu-management/data-model.md). */
+
+export const controlInasistencia = sqliteTable(
+	"control_inasistencia",
+	{
+		id: integer("id").primaryKey(),
+		/** Solo generan inasistencia las citas que empiezan desde este instante (FR-001). */
+		enabledAt: integer("enabled_at").notNull(),
+	},
+	(t) => [check("control_inasistencia_id_check", sql`${t.id} = 1`)],
+);
+
+export const inasistencia = sqliteTable(
+	"inasistencia",
+	{
+		citaId: text("cita_id")
+			.primaryKey()
+			.references(() => cita.id),
+		estudianteId: text("estudiante_id")
+			.notNull()
+			.references(() => estudiante.usuarioId),
+		cycle: text("cycle").notNull(),
+		origin: text("origin", { enum: ["doctor", "system"] }).notNull(),
+		state: text("state", { enum: ["pending", "countable", "justified", "forgiven", "undone"] }).notNull(),
+		penalidadId: text("penalidad_id").references(() => penalidad.id),
+		markedAt: integer("marked_at").notNull(),
+		confirmedAt: integer("confirmed_at"),
+		confirmedBy: text("confirmed_by").references(() => usuario.id),
+		resolvedAt: integer("resolved_at"),
+		resolvedBy: text("resolved_by").references(() => usuario.id),
+		note: text("note"),
+	},
+	(t) => [
+		check("inasistencia_cycle_check", sql`${t.cycle} GLOB '[0-9][0-9][0-9][0-9]-[12]'`),
+		check("inasistencia_origin_check", sql`${t.origin} IN ('doctor','system')`),
+		check("inasistencia_state_check", sql`${t.state} IN ('pending','countable','justified','forgiven','undone')`),
+		index("inasistencia_estudiante_idx").on(t.estudianteId, t.cycle, t.state),
+	],
+);
+
+export const notificacion = sqliteTable(
+	"notificacion",
+	{
+		id: text("id").primaryKey(),
+		usuarioId: text("usuario_id")
+			.notNull()
+			.references(() => usuario.id),
+		type: text("type").notNull(),
+		data: text("data").notNull(),
+		dedupeKey: text("dedupe_key").unique(),
+		createdAt: integer("created_at").notNull(),
+		readAt: integer("read_at"),
+	},
+	(t) => [
+		check(
+			"notificacion_type_check",
+			sql`${t.type} IN ('appointment_booked','appointment_cancelled','appointment_rescheduled','reschedule_required','appointment_reminder','penalty','penalty_revoked','email_failed')`,
+		),
+		index("notificacion_usuario_idx").on(t.usuarioId, t.createdAt),
+	],
+);
+
+export const notificacionSalida = sqliteTable(
+	"notificacion_salida",
+	{
+		notificacionId: text("notificacion_id")
+			.primaryKey()
+			.references(() => notificacion.id),
+		status: text("status").notNull(),
+		toEmail: text("to_email"),
+		subject: text("subject"),
+		bodyText: text("body_text"),
+		error: text("error"),
+		processedAt: integer("processed_at"),
+	},
+	(t) => [
+		check("notificacion_salida_status_check", sql`${t.status} IN ('pending','sending','sent','simulated','failed')`),
+		index("notificacion_salida_status_idx").on(t.status),
+	],
+);
+
+export const loteMedicamento = sqliteTable(
+	"lote_medicamento",
+	{
+		id: text("id").primaryKey(),
+		medicamentoId: text("medicamento_id")
+			.notNull()
+			.references(() => medicamento.id),
+		number: text("number").notNull(),
+		quantity: integer("quantity").notNull(),
+		expiresAt: integer("expires_at").notNull(),
+		createdAt: integer("created_at").notNull(),
+	},
+	(t) => [unique("lote_numero_unique").on(t.medicamentoId, t.number), check("lote_quantity_check", sql`${t.quantity} >= 0`)],
+);
+
+export const dispensacion = sqliteTable(
+	"dispensacion",
+	{
+		id: text("id").primaryKey(),
+		recetaId: text("receta_id")
+			.notNull()
+			.references(() => receta.id),
+		requestId: text("request_id").notNull().unique(),
+		actorId: text("actor_id")
+			.notNull()
+			.references(() => usuario.id),
+		createdAt: integer("created_at").notNull(),
+	},
+	(t) => [index("dispensacion_receta_idx").on(t.recetaId)],
+);
+
+export const movimientoInventario = sqliteTable(
+	"movimiento_inventario",
+	{
+		id: text("id").primaryKey(),
+		medicamentoId: text("medicamento_id")
+			.notNull()
+			.references(() => medicamento.id),
+		loteId: text("lote_id")
+			.notNull()
+			.references(() => loteMedicamento.id),
+		type: text("type", { enum: ["in", "dispense", "writeoff"] }).notNull(),
+		quantity: integer("quantity").notNull(),
+		balance: integer("balance").notNull(),
+		dispensacionId: text("dispensacion_id").references(() => dispensacion.id),
+		itemPosition: integer("item_position"),
+		reason: text("reason"),
+		requestId: text("request_id").unique(),
+		actorId: text("actor_id").references(() => usuario.id),
+		createdAt: integer("created_at").notNull(),
+	},
+	(t) => [
+		check(
+			"movimiento_quantity_check",
+			sql`(${t.type} = 'in' AND ${t.quantity} > 0) OR (${t.type} IN ('dispense','writeoff') AND ${t.quantity} < 0)`,
+		),
+		check("movimiento_balance_check", sql`${t.balance} >= 0`),
+		check("movimiento_reason_check", sql`${t.type} <> 'writeoff' OR ${t.reason} IS NOT NULL`),
+		check(
+			"movimiento_dispense_check",
+			sql`(${t.type} = 'dispense') = (${t.dispensacionId} IS NOT NULL) AND (${t.type} = 'dispense') = (${t.itemPosition} IS NOT NULL)`,
+		),
+		index("movimiento_medicamento_idx").on(t.medicamentoId, t.createdAt),
+		index("movimiento_dispensacion_idx").on(t.dispensacionId),
 	],
 );
 

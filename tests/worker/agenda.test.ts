@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { getDb } from "../../src/worker/db/client";
 import { getDay, getWeek, listWaiting } from "../../src/worker/services/agenda";
 import { appointmentAt, createSessionDoctor, insertConsultation } from "./clinical-helpers";
+import { insertAbsence } from "./dbu-helpers";
 import { apiFetch, json } from "./helpers";
 import { createStudent, DAY, insertBlock } from "./schedule-helpers";
 
@@ -72,5 +73,18 @@ describe("agenda del día y de la semana", () => {
 		expect(waiting.items).toHaveLength(1);
 		expect((await apiFetch("/doctor/agenda/week", { cookie: doctor.cookie })).status).toBe(200);
 		expect((await apiFetch("/doctor/agenda?date=hoy", { cookie: doctor.cookie })).status).toBe(400);
+	});
+});
+
+describe("inasistencia en la agenda (feature 004: FR-001)", () => {
+	it("no ofrece marcarla pasado el plazo ni deshacer la del Sistema", async () => {
+		const doctor = await createSessionDoctor();
+		const old = await appointmentAt(doctor, (await createStudent()).id, at(480, "2026-03-02"));
+		const bySystem = await appointmentAt(doctor, (await createStudent()).id, at(510, "2026-03-02"));
+		await insertAbsence(bySystem.id, { origin: "system", state: "pending" });
+		const day = await getDay(getDb(env), doctor.id, "2026-03-02", Date.now());
+		const actions = new Map(day.slots.flatMap((slot) => slot.appointments).map((a) => [a.id, a.actions]));
+		expect(actions.get(old.id)).toMatchObject({ canMarkNoShow: false });
+		expect(actions.get(bySystem.id)).toMatchObject({ canUndoNoShow: false });
 	});
 });

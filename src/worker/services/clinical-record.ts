@@ -1,5 +1,5 @@
 /** Lectura de consultas con todos sus datos (FR-019, FR-029; la usan la vista de una consulta y el historial). */
-import {
+import { dispenseStatusOf,
 	deadlineAfter,
 	type Addendum,
 	type AntecedentFields,
@@ -22,6 +22,7 @@ import { AppError } from "../errors";
 import { denyClinical, isPatientOf } from "./clinical-access";
 import { auditStatement } from "./clinical-audit";
 import { clearGuardStatement, guardStatement, inList, isGuardError, runStatements } from "./db-utils";
+import { deliveredSql } from "./dispensing";
 
 interface Header {
 	id: string;
@@ -99,9 +100,10 @@ export async function loadConsultations(db: Db, ids: string[], { doctorId, now }
 			JOIN medico m ON m.usuario_id = r.medico_id
 			WHERE r.consulta_id IN ${list}
 			ORDER BY r.issued_at, r.code`),
-		all<PrescriptionItem & { prescriptionId: string }>(sql`
+		all<PrescriptionItem & { prescriptionId: string; delivered: number }>(sql`
 			SELECT d.receta_id AS prescriptionId, d.medicamento_id AS medicationId, d.medication_name AS name,
-				d.presentation AS presentation, d.dose AS dose, d.frequency AS frequency, d.duration AS duration, d.quantity AS quantity
+				d.presentation AS presentation, d.dose AS dose, d.frequency AS frequency, d.duration AS duration, d.quantity AS quantity,
+				${deliveredSql(sql`d.receta_id`, sql`d.position`)} AS delivered
 			FROM detalle_receta d JOIN receta r ON r.id = d.receta_id
 			WHERE r.consulta_id IN ${list} ORDER BY d.receta_id, d.position`),
 		all<CodeRef & { consultationId: string }>(
@@ -153,7 +155,13 @@ export async function loadConsultations(db: Db, ids: string[], { doctorId, now }
 					quantity,
 				})),
 				annulment: item.annulledAt === null ? null : { at: item.annulledAt, reason: item.annulReason! },
-				canAnnul: item.doctorId === doctorId && item.annulledAt === null && now < deadlineAfter(item.issuedAt),
+				// Con entregas ya no se anula (feature 004, FR-019a).
+				canAnnul:
+					item.doctorId === doctorId &&
+					item.annulledAt === null &&
+					now < deadlineAfter(item.issuedAt) &&
+					dispenseStatusOf(itemsBy.get(item.id) ?? []) === "pending",
+				dispenseStatus: dispenseStatusOf(itemsBy.get(item.id) ?? []),
 			})),
 			restCertificate: certificate ? { id: certificate.id, code: certificate.code } : null,
 			addenda: (addendaBy.get(id) ?? []).map(({ id: addendumId, text, authorName, createdAt, kind }) => ({

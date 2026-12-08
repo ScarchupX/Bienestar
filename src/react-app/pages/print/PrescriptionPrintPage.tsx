@@ -36,7 +36,6 @@ export function PrescriptionPrintPage() {
 		["Médico", `Dr(a). ${data.doctor.fullName}`],
 		["Especialidad", data.doctor.specialty],
 		["Colegiatura", `CMP ${data.doctor.licenseNumber}`],
-		["Diagnóstico principal", `${data.primaryDiagnosis.code} - ${data.primaryDiagnosis.description}`],
 	];
 
 	return (

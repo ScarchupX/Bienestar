@@ -162,10 +162,25 @@ export async function insertPenalty(
 	const id = crypto.randomUUID();
 	const now = Date.now();
 	const startsAt = options.startsAt ?? now - DAY;
+	const status = options.status ?? "active";
+	// Una penalidad revocada exige autor, fecha y motivo (triggers de la feature 004).
+	const revoked = status === "revoked";
 	await env.DB.prepare(
-		"INSERT INTO penalidad (id, estudiante_id, reason, status, days, starts_at, ends_at, created_at) VALUES (?, ?, ?, ?, 30, ?, ?, ?)",
+		`INSERT INTO penalidad (id, estudiante_id, reason, status, days, starts_at, ends_at, created_at, revoked_at, revoked_by, revoke_reason)
+		 VALUES (?, ?, ?, ?, 30, ?, ?, ?, ?, ?, ?)`,
 	)
-		.bind(id, studentId, options.reason ?? "2 inasistencias injustificadas", options.status ?? "active", startsAt, options.endsAt ?? startsAt + 30 * DAY, now)
+		.bind(
+			id,
+			studentId,
+			options.reason ?? "2 inasistencias injustificadas",
+			status,
+			startsAt,
+			options.endsAt ?? startsAt + 30 * DAY,
+			now,
+			revoked ? now : null,
+			revoked ? studentId : null,
+			revoked ? "Motivo ficticio de prueba" : null,
+		)
 		.run();
 	return id;
 }

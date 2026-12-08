@@ -1,14 +1,17 @@
 /** Llegada e inasistencia (FR-003 a FR-005a, FR-034; RN06, RN09). */
 import { limaToUtc } from "@shared/datetime";
 import { env } from "cloudflare:workers";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { getDb } from "../../src/worker/db/client";
 import { changeAttendance, type AttendanceAction } from "../../src/worker/services/attendance";
 import { appointmentAt, auditRows, createSessionDoctor, insertConsultation, type SessionDoctor } from "./clinical-helpers";
+import { insertAbsence, setAbsenceControlStart } from "./dbu-helpers";
 import { createStudent, DAY, insertAppointment, insertBlock, row, type AppointmentOptions } from "./schedule-helpers";
 
 const START = limaToUtc("2026-03-10", 600);
 const MINUTE = 60_000;
+
+beforeAll(() => setAbsenceControlStart());
 
 async function setup(options: AppointmentOptions & { arrivedAt?: number } = {}, startsAt = START) {
 	const doctor = await createSessionDoctor();
@@ -105,3 +108,50 @@ async function insertAppointmentOnSameBlock(appointmentId: string) {
 	const block = await row<{ id: string }>("SELECT bloque_id AS id FROM cita WHERE id = ?", appointmentId);
 	return insertAppointment((await createStudent()).id, block!.id);
 }
+
+const absence = (id: string) => row("SELECT origin, state, cycle FROM inasistencia WHERE cita_id = ?", id);
+
+describe("registro de la falta (feature 004: FR-001, FR-005)", () => {
+	it("la marca del médico crea una falta computable; deshacer la deja anulada y volver a marcar la recupera", async () => {
+		const { doctor, id } = await setup();
+		await act(doctor, id, "noShow", START + 20 * MINUTE);
+		expect(await absence(id)).toEqual({ origin: "doctor", state: "countable", cycle: "2026-1" });
+		await act(doctor, id, "undoNoShow", START + 30 * MINUTE);
+		expect(await absence(id)).toMatchObject({ state: "undone" });
+		await act(doctor, id, "noShow", START + 40 * MINUTE);
+		expect(await absence(id)).toMatchObject({ state: "countable" });
+	});
+
+	it("pasado el plazo de 3 días el médico ya no puede marcarla", async () => {
+		const last = await setup();
+		await act(last.doctor, last.id, "noShow", limaToUtc("2026-03-13", 1439));
+		const expired = await setup();
+		await expect(act(expired.doctor, expired.id, "noShow", limaToUtc("2026-03-14"))).rejects.toMatchObject({
+			code: "NO_SHOW_NOT_ALLOWED",
+		});
+	});
+
+	it("una marca del Sistema no puede deshacerse", async () => {
+		const { doctor, id } = await setup();
+		await insertAbsence(id, { origin: "system", state: "pending" });
+		await expect(act(doctor, id, "undoNoShow", Date.now())).rejects.toMatchObject({ code: "NO_SHOW_UNDO_NOT_ALLOWED" });
+		expect(await absence(id)).toMatchObject({ origin: "system", state: "pending" });
+	});
+
+	it("una cita anterior al corte no genera falta", async () => {
+		await setAbsenceControlStart(START + 1);
+		const { doctor, id } = await setup();
+		expect(await act(doctor, id, "noShow", START + 20 * MINUTE)).toMatchObject({ status: "no_show" });
+		expect(await absence(id)).toBeNull();
+		await setAbsenceControlStart();
+	});
+
+	it.each(["justified", "forgiven"] as const)("deshacer y volver a marcar no cambia una falta %s", async (state) => {
+		const { doctor, student, id } = await setup();
+		await insertAbsence(id, { state });
+		await act(doctor, id, "undoNoShow", Date.now());
+		await act(doctor, id, "noShow", START + 20 * MINUTE);
+		expect(await absence(id)).toMatchObject({ state });
+		expect(await row("SELECT 1 FROM penalidad WHERE estudiante_id = ?", student.id)).toBeNull();
+	});
+});

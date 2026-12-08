@@ -74,6 +74,12 @@ describe("Mis Citas Médicas (CU-08)", () => {
 		expect(fetchMock.mock.calls.some(([url]) => String(url).includes("tab=scheduled"))).toBe(true);
 	});
 
+	it("marca la falta justificada sin mostrar ningún motivo (FR-007a)", async () => {
+		mockList([appointment({ status: "no_show", justified: true })]);
+		renderPage(<AppointmentsPage />);
+		expect(await screen.findByText("Inasistencia justificada")).toBeInTheDocument();
+	});
+
 	it("sin citas ofrece agendar; muestra el reglamento y el aviso de urgencias", async () => {
 		mockFetch(() => ({
 			status: 200,

@@ -36,6 +36,27 @@
       "when": 1796760480260,
       "tag": "0005_massive_ulik",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796767945863,
+      "tag": "0006_dbu_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1796767962954,
+      "tag": "0007_dbu_constraints",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1796768730137,
+      "tag": "0008_dbu_notification_triggers",
+      "breakpoints": true
     }
   ]
 }

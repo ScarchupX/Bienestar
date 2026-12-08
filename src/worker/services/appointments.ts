@@ -42,6 +42,7 @@ interface AppointmentRow {
 	cancelLate: number | null;
 	version: number;
 	arrivedAt: number | null;
+	absenceResolved: number;
 }
 
 /** Datos comunes con los que se calculan las acciones de todas las citas de un estudiante. */
@@ -81,6 +82,7 @@ function toAppointment(row: AppointmentRow, context: StudentContext): Appointmen
 		reason: row.reason,
 		rescheduled: row.rescheduled === 1,
 		pendingRecord: scheduled && !future,
+		justified: row.status === "no_show" && row.absenceResolved === 1,
 		dbuReason: row.dbuReason,
 		cancellation:
 			row.cancelledAt === null ? null : { at: row.cancelledAt, reason: row.cancelReason ?? "", late: row.cancelLate === 1 },
@@ -102,7 +104,8 @@ export async function findAppointments(db: Db, studentId: string, context: Stude
 			c.medico_id AS doctorId, u.first_names AS firstNames, u.last_names AS lastNames, m.cmp AS cmp, r.name AS room,
 			c.starts_at AS startsAt, c.ends_at AS endsAt, c.reason AS reason, c.rescheduled AS rescheduled,
 			c.dbu_reason AS dbuReason, c.cancelled_at AS cancelledAt, c.cancel_reason AS cancelReason,
-			c.cancel_late AS cancelLate, c.version AS version, c.arrived_at AS arrivedAt
+			c.cancel_late AS cancelLate, c.version AS version, c.arrived_at AS arrivedAt,
+			EXISTS (SELECT 1 FROM inasistencia i WHERE i.cita_id = c.id AND i.state IN ('justified','forgiven')) AS absenceResolved
 		FROM cita c
 		JOIN especialidad e ON e.id = c.especialidad_id
 		JOIN medico m ON m.usuario_id = c.medico_id

@@ -18,6 +18,7 @@ import { auditStatement, recordAudit } from "./clinical-audit";
 import { loadConsultations } from "./clinical-record";
 import { clearGuardStatement, guardStatement, isGuardError, runStatements, type Statement } from "./db-utils";
 import { assertCanAttend, findDraft, findOwnAttention } from "./drafts";
+import { allExpiredSql, availableSql } from "./pharmacy";
 import { assertMedications, issueStatements, medicationGuard } from "./prescriptions";
 
 export async function getClinicalCatalogs(db: Db, now: number): Promise<ClinicalCatalogs> {
@@ -25,8 +26,9 @@ export async function getClinicalCatalogs(db: Db, now: number): Promise<Clinical
 		sql`SELECT code, description FROM codigo_cie10 ORDER BY code`,
 	);
 	const medications = await db.all<{ id: string; name: string; presentation: string; lowStock: number; expired: number }>(sql`
-		SELECT id, name, presentation, stock < min_stock AS lowStock, expires_at <= ${now} AS expired
-		FROM medicamento ORDER BY name, presentation`);
+		SELECT m.id AS id, m.name AS name, m.presentation AS presentation,
+			${availableSql(sql`m.id`, now)} <= m.min_stock AS lowStock, ${allExpiredSql(sql`m.id`, now)} AS expired
+		FROM medicamento m ORDER BY m.name, m.presentation`);
 	return {
 		diagnoses,
 		medications: medications.map((item) => ({ ...item, lowStock: item.lowStock === 1, expired: item.expired === 1 })),

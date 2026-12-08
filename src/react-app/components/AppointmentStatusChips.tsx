@@ -13,7 +13,11 @@ const TONES = {
 export function AppointmentStatusChips({ appointment }: { appointment: Appointment }) {
 	return (
 		<>
-			<StatusChip label={APPOINTMENT_STATUS_LABELS[appointment.status]} tone={TONES[appointment.status]} dot />
+			<StatusChip
+				label={appointment.justified ? "Inasistencia justificada" : APPOINTMENT_STATUS_LABELS[appointment.status]}
+				tone={appointment.justified ? "neutral" : TONES[appointment.status]}
+				dot
+			/>
 			{appointment.rescheduled && <StatusChip label="Reprogramada" tone="neutral" />}
 			{appointment.pendingRecord && <StatusChip label="Pendiente de registro" tone="neutral" />}
 		</>

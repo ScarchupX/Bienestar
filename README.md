@@ -14,13 +14,13 @@ npm run check            # lint, tipos y pruebas
 
 Las cuentas de demostración aparecen en "Accesos de Prueba" de la pantalla de inicio de sesión
 (solo en modo demostración). El estudiante `estudiante10.demo@unsch.edu.pe` tiene una penalidad
-activa.
+activa, `estudiante6` una cumplida, `estudiante7` una revocada y `estudiante5` una falta por confirmar.
 
 ## Datos de demostración de horarios y citas
 
 `seed/seed-schedule.sql` se genera con fechas relativas al día en que se ejecuta
 (`npm run seed:schedule`, incluido en `db:seed:local`) y no se versiona: programaciones, bloques de
-4 semanas, citas en varios estados, un cierre y una penalidad. Si las fechas quedan viejas, basta
+4 semanas, citas en varios estados, un cierre, faltas, penalidades y avisos. Si las fechas quedan viejas, basta
 con `npm run db:reset:local`.
 
 ## Atención médica, historial y recetas
@@ -47,24 +47,44 @@ historiales ficticios: `estudiante1.demo` tiene tres atenciones, con una receta 
 5. Abre "Historial Clínico" y "Recetas Médicas": están la atención, la receta y la constancia.
 6. Como otro estudiante, abre la dirección de esa receta (`/imprimir/receta/…`): acceso denegado.
 
-El catálogo de medicamentos de producción queda vacío hasta la feature 004 (farmacia).
+El catálogo de medicamentos de producción empieza vacío: se carga desde "Farmacia e Inventario".
 
 ## Integración continua
 
 Cada Pull Request ejecuta `npm ci` y `npm run check` (`.github/workflows/ci.yml`). No hay despliegue
 automático.
 
-## Proceso programado (Cron Trigger)
+## Gestión de la DBU
 
-Un cron diario (`10 5 * * *`, 00:10 en Lima; ver `wrangler.jsonc`) mantiene publicadas 4 semanas de
-bloques. Es idempotente y recupera los días pendientes si una ejecución falló. Para probarlo en
-local, con `npm run dev` en marcha:
+El "Panel Administrativo" (`/admin`) reúne las tarjetas del día, penalidades e inasistencias, farmacia
+(lotes, alertas, kardex y entrega de recetas) y reportes con CSV y versión imprimible. Los avisos de
+cada usuario están en la campana.
+
+## Tareas programadas (Cron Triggers)
+
+Definidas en `wrangler.jsonc` y repartidas en `src/worker/scheduled.ts`; ambas se pueden repetir.
+
+| Cron (UTC) | Qué hace |
+|---|---|
+| `*/15 * * * *` | Marca inasistencias sin registrar, crea recordatorios y envía la cola de correo |
+| `0 5 * * *` (00:00 en Lima) | Cumple penalidades, publica 4 semanas de bloques y borra borradores vencidos |
+
+Para dispararlas en local, con `npm run dev` en marcha (usa el puerto que muestre Vite):
 
 ```bash
-curl "http://localhost:5173/cdn-cgi/handler/scheduled"
+curl "http://localhost:5173/cdn-cgi/handler/scheduled?cron=*/15+*+*+*+*"
+curl "http://localhost:5173/cdn-cgi/handler/scheduled?cron=0+5+*+*+*"
 ```
 
-Usa el puerto que muestre Vite.
+Cada una responde `ok`. Sin el parámetro `cron` se ejecuta la de 15 minutos. El recordatorio se crea
+para citas que empiezan entre 23 y 24 horas después y se reservaron con más de un día de anticipación.
+
+## Correo
+
+Por defecto **no se envía nada**: los correos quedan en la "Bandeja de correo simulada" del panel. El
+envío real usa Cloudflare Email Service, exige plan Workers Paid y un dominio verificado; para
+activarlo, descomentar `send_email` en `wrangler.jsonc` y definir `EMAIL_ENABLED="true"` y
+`EMAIL_FROM` en `vars`. El envío real no se ha probado contra el servicio.
 
 ## Documentación
 

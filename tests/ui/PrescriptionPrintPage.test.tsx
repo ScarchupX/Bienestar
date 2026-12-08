@@ -32,7 +32,6 @@ describe("Receta impresa", () => {
 			/Mario Ficticio Rojas/,
 			"Medicina General",
 			"CMP 12345",
-			/J02.*Faringitis aguda/,
 			/Paracetamol ficticio/,
 			/cada 8 horas/,
 			/no lleva firma digital certificada/,
@@ -40,6 +39,8 @@ describe("Receta impresa", () => {
 			expect(screen.getByText(text)).toBeInTheDocument();
 		}
 		expect(screen.queryByText(/ANULADA/)).not.toBeInTheDocument();
+		// Sin diagnóstico (feature 004, FR-019c).
+		expect(screen.queryByText(/Diagnóstico/)).not.toBeInTheDocument();
 	});
 
 	it("una anulada se marca como no válida con motivo y fecha", async () => {

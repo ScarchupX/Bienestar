@@ -35,17 +35,22 @@ const draft = (appointmentId: string, doctorId: string, version: number, editor:
 	env.DB.prepare("INSERT INTO borrador_consulta VALUES (?, ?, '{}', ?, ?, 1)").bind(appointmentId, doctorId, version, editor).run();
 
 describe("catálogos clínicos", () => {
-	it("marca stock bajo solo por debajo del mínimo y vencido desde expires_at", async () => {
+	it("marca stock bajo con disponible igual o menor que el mínimo y vencido si todo está vencido", async () => {
 		const doctor = await createSessionDoctor();
 		const low = await insertMedication({ stock: 9, minStock: 10 });
 		const equal = await insertMedication({ stock: 10, minStock: 10 });
+		const above = await insertMedication({ stock: 11, minStock: 10 });
+		const empty = await insertMedication({ stock: 0 });
 		const expired = await insertMedication({ expiresAt: Date.now() - 1 });
 		const catalogs = await json<ClinicalCatalogs>(await apiFetch("/doctor/clinical-catalogs", { cookie: doctor.cookie }));
 		expect(catalogs.diagnoses.length).toBeGreaterThanOrEqual(60);
 		const flags = (id: string) => catalogs.medications.find((item) => item.id === id);
 		expect(flags(low)).toMatchObject({ lowStock: true, expired: false });
-		expect(flags(equal)).toMatchObject({ lowStock: false });
-		expect(flags(expired)).toMatchObject({ expired: true });
+		expect(flags(equal)).toMatchObject({ lowStock: true });
+		expect(flags(above)).toMatchObject({ lowStock: false });
+		expect(flags(empty)).toMatchObject({ lowStock: true, expired: false });
+		// Lo vencido no cuenta como disponible.
+		expect(flags(expired)).toMatchObject({ expired: true, lowStock: true });
 	});
 });
 

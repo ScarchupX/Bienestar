@@ -1,11 +1,20 @@
-/** Cron diario: extiende la ventana de 4 semanas (research R3) y borra borradores vencidos. */
+/**
+ * Tareas programadas (research R1, feature 004). La diaria (00:00 de Lima) cumple penalidades, extiende
+ * la ventana de 4 semanas y borra borradores vencidos; la de cada 15 minutos marca las inasistencias,
+ * crea los recordatorios y envía la cola de correo.
+ */
 import { generateSlots, publicationEnd, type SlotTemplate } from "@shared/slots";
 import { sql } from "drizzle-orm";
 import { getDb, type Db } from "./db/client";
 import type { Bindings } from "./env";
+import { logError } from "./lib/safe-log";
+import { markOverdueAbsences } from "./services/absences";
 import { insertSlotsStatement, loadClosures } from "./services/blocks";
 import { inList, runStatements } from "./services/db-utils";
 import { deleteExpiredDrafts } from "./services/drafts";
+import { processEmailQueue } from "./services/email-queue";
+import { insertReminders } from "./services/notifications";
+import { completePenalties } from "./services/penalties";
 
 /** Programaciones por batch: si la CPU no alcanza, la siguiente ejecución continúa. */
 const CHUNK = 10;
@@ -29,8 +38,24 @@ export async function extendPublicationWindow(db: Db, now: number): Promise<void
 	}
 }
 
-export async function scheduled(controller: Pick<ScheduledController, "scheduledTime">, env: Bindings): Promise<void> {
+/** Debe coincidir con `triggers.crons` de wrangler.jsonc. */
+const DAILY_CRON = "0 5 * * *";
+
+export async function scheduled(
+	controller: Pick<ScheduledController, "scheduledTime" | "cron">,
+	env: Bindings,
+): Promise<void> {
 	const db = getDb(env);
-	await extendPublicationWindow(db, controller.scheduledTime);
-	await deleteExpiredDrafts(db, controller.scheduledTime);
+	const steps =
+		controller.cron === DAILY_CRON
+			? [completePenalties, extendPublicationWindow, deleteExpiredDrafts]
+			: [markOverdueAbsences, insertReminders, (database: Db, now: number) => processEmailQueue(database, env, now)];
+	// Un paso que falla no impide los siguientes; la próxima ejecución lo reintenta.
+	for (const step of steps) {
+		try {
+			await step(db, controller.scheduledTime);
+		} catch (error) {
+			logError(error);
+		}
+	}
 }

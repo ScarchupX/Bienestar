@@ -12,9 +12,10 @@
 		"enabled": true
 	},
 	"upload_source_maps": true,
-	// Extiende cada día la ventana de bloques publicados: 00:10 en Lima (research R3, feature 002).
+	// Cada 15 minutos: inasistencias, recordatorios y cola de correo. A las 05:00 UTC (00:00 en Lima): penalidades cumplidas,
+	// ventana de bloques publicados y borradores vencidos (research R1, feature 004).
 	"triggers": {
-		"crons": ["10 5 * * *"]
+		"crons": ["*/15 * * * *", "0 5 * * *"]
 	},
 	"assets": {
 		"directory": "./dist/client",
@@ -31,6 +32,9 @@
 			"migrations_dir": "migrations"
 		}
 	],
+	// Correo real (research R6): exige plan Workers Paid y un dominio verificado en Email Service. Para
+	// activarlo, descomentar el binding y definir EMAIL_ENABLED="true" y EMAIL_FROM en "vars".
+	// "send_email": [{ "name": "EMAIL" }],
 	// Instancia pública del curso = entorno de demostración (FR-008, research R15).
 	"vars": {
 		"APP_ENV": "demo",

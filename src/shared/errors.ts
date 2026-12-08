@@ -63,6 +63,17 @@ export const ERRORS = {
 	PRESCRIPTION_LIMIT: { status: 409, message: "Esta consulta ya tiene 2 recetas complementarias vigentes." },
 	PRESCRIPTION_NOT_ANNULLABLE: { status: 409, message: "Esta receta ya no se puede anular." },
 	ANTECEDENTS_CHANGED: { status: 409, message: "Los antecedentes cambiaron. Revísalos antes de guardar." },
+	PENALTY_NOT_ACTIVE: { status: 409, message: "Esta penalidad ya no está activa. Recarga la lista." },
+	ABSENCE_ALREADY_RESOLVED: { status: 409, message: "Esta inasistencia ya fue resuelta. Recarga la lista." },
+	MEDICATION_CODE_TAKEN: { status: 409, message: "Ya existe un medicamento con ese código." },
+	MEDICATION_CHANGED: { status: 409, message: "El medicamento cambió. Recárgalo antes de guardar." },
+	LOT_EXPIRY_MISMATCH: { status: 409, message: "Ese lote ya existe con otra fecha de vencimiento." },
+	LOT_EMPTY: { status: 409, message: "Ese lote ya no tiene existencias." },
+	PRESCRIPTION_NOT_FOUND: { status: 404, message: "No se encontró una receta con esos datos" },
+	PRESCRIPTION_ANNULLED: { status: 409, message: "La receta está anulada y no puede dispensarse." },
+	PRESCRIPTION_DISPENSED: { status: 409, message: "La receta tiene entregas y no se puede anular." },
+	DISPENSE_EXCEEDS_PENDING: { status: 409, message: "La cantidad supera lo pendiente de entrega." },
+	INSUFFICIENT_STOCK: { status: 409, message: "No hay stock suficiente." },
 	INTERNAL_ERROR: { status: 500, message: "Ocurrió un error inesperado. Intenta nuevamente." },
 } as const satisfies Record<string, { status: number; message: string }>;
 
@@ -70,7 +81,8 @@ export type ErrorCode = keyof typeof ERRORS;
 
 /** Mensaje de suspensión de reservas con la fecha de fin y el motivo (FR-022). */
 export function penaltyMessage(endsAt: number, reason: string): string {
-	return `No puedes reservar hasta el ${formatDate(endsAt)}: ${reason}.`;
+	// `endsAt` es exclusivo: se muestra el último día completo de suspensión (FR-002).
+	return `No puedes reservar hasta el ${formatDate(endsAt - 1)}: ${reason}.`;
 }
 
 export function noShowTooEarlyMessage(allowedAt: number): string {

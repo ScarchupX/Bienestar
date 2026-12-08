@@ -115,12 +115,19 @@ describe("semilla clínica (research R14)", () => {
 		expect(today).toEqual({ n: total, codes: total });
 		const counter = await env.DB.prepare("SELECT MAX(last_number) AS n FROM contador_cita").first<{ n: number }>();
 		expect(counter!.n).toBeGreaterThanOrEqual(total);
+		const now = Date.now();
 		const stock = await env.DB.prepare(
-			"SELECT SUM(stock < min_stock) AS low, SUM(expires_at <= ?) AS expired FROM medicamento",
+			`SELECT
+				(SELECT COUNT(*) FROM medicamento m WHERE (SELECT COALESCE(SUM(quantity), 0) FROM lote_medicamento l
+					WHERE l.medicamento_id = m.id AND l.expires_at > ?1) <= m.min_stock) AS low,
+				(SELECT COUNT(*) FROM lote_medicamento WHERE quantity > 0 AND expires_at <= ?1) AS expired,
+				(SELECT COUNT(*) FROM lote_medicamento WHERE quantity > 0 AND expires_at > ?1 AND expires_at < ?1 + 90 * 86400000) AS expiring,
+				(SELECT COUNT(*) FROM lote_medicamento l WHERE l.quantity <> (SELECT COALESCE(SUM(quantity), 0)
+					FROM movimiento_inventario v WHERE v.lote_id = l.id)) AS unbalanced`,
 		)
-			.bind(Date.now())
-			.first<{ low: number; expired: number }>();
+			.bind(now)
+			.first<{ low: number; expired: number; expiring: number; unbalanced: number }>();
 		expect(stock!.low).toBeGreaterThan(0);
-		expect(stock!.expired).toBe(1);
+		expect(stock).toMatchObject({ expired: 1, expiring: 1, unbalanced: 0 });
 	});
 });
