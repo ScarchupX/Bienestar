@@ -9,6 +9,7 @@ import { AppError } from "../errors";
 import { denyClinical, patientIdsQuery } from "./clinical-access";
 import { auditStatement, auditWhere, recordAudit } from "./clinical-audit";
 import { loadConsultations } from "./clinical-record";
+import { allExpiredSql } from "./pharmacy";
 import { clearGuardStatement, errorText, guardStatement, inList, isGuardError, runStatements, type Statement } from "./db-utils";
 
 type Items = ConsultationInput["prescriptionItems"];
@@ -16,22 +17,23 @@ type Items = ConsultationInput["prescriptionItems"];
 /** Los medicamentos existen y ninguno está vencido. */
 export async function assertMedications(db: Db, items: Items, now: number): Promise<void> {
 	if (items.length === 0) return;
-	const found = await db.all<{ id: string; name: string; expiresAt: number }>(
-		sql`SELECT id, name, expires_at AS expiresAt FROM medicamento WHERE id IN ${inList(items.map((item) => item.medicationId))}`,
+	const found = await db.all<{ id: string; name: string; expired: number }>(
+		sql`SELECT m.id AS id, m.name AS name, ${allExpiredSql(sql`m.id`, now)} AS expired
+			FROM medicamento m WHERE m.id IN ${inList(items.map((item) => item.medicationId))}`,
 	);
 	items.forEach((item, index) => {
 		const medication = found.find((row) => row.id === item.medicationId);
 		if (!medication) {
 			throw new AppError("VALIDATION_ERROR", { fields: { [`prescriptionItems.${index}.medicationId`]: CLINICAL_MESSAGES.medication } });
 		}
-		if (medication.expiresAt <= now) throw new AppError("MEDICATION_EXPIRED", { message: expiredMedicationMessage(medication.name) });
+		if (medication.expired) throw new AppError("MEDICATION_EXPIRED", { message: expiredMedicationMessage(medication.name) });
 	});
 }
 
 /** Repite dentro del batch que nada de la receta venció entretanto. */
 export function medicationGuard(items: Items, now: number): Statement {
 	return guardStatement(
-		sql`NOT EXISTS (SELECT 1 FROM medicamento WHERE id IN ${inList(items.map((item) => item.medicationId))} AND expires_at <= ${now})`,
+		sql`NOT EXISTS (SELECT 1 FROM medicamento m WHERE m.id IN ${inList(items.map((item) => item.medicationId))} AND ${allExpiredSql(sql`m.id`, now)})`,
 	);
 }
 
@@ -84,7 +86,7 @@ async function readPrescription(db: Db, consultationId: string, id: string, doct
 	return consultation!.prescriptions.find((item) => item.id === id)!;
 }
 
-/** Datos de la hoja impresa (FR-023). El permiso se comprueba antes. */
+/** Datos de la hoja impresa (FR-023), sin diagnóstico (feature 004, FR-019c). El permiso se comprueba antes. */
 export async function loadPrintable(db: Db, id: string, doctorId: string | undefined, now: number): Promise<PrintablePrescription> {
 	const [found] = await db.all<{
 		consultationId: string;
@@ -92,18 +94,15 @@ export async function loadPrintable(db: Db, id: string, doctorId: string | undef
 		studentCode: string;
 		recordNumber: string;
 		appointmentCode: string;
-		code: string;
-		description: string;
 	}>(sql`
 		SELECT r.consulta_id AS consultationId, u.first_names || ' ' || u.last_names AS fullName, e.student_code AS studentCode,
-			h.number AS recordNumber, c.code AS appointmentCode, d.code AS code, d.description AS description
+			h.number AS recordNumber, c.code AS appointmentCode
 		FROM receta r
 		JOIN consulta k ON k.id = r.consulta_id
 		JOIN cita c ON c.id = k.cita_id
 		JOIN usuario u ON u.id = r.estudiante_id
 		JOIN estudiante e ON e.usuario_id = r.estudiante_id
 		JOIN historial_clinico h ON h.estudiante_id = r.estudiante_id
-		JOIN diagnostico d ON d.consulta_id = k.id AND d.rank = 'primary'
 		WHERE r.id = ${id}`);
 	const row = found!;
 	return {
@@ -111,7 +110,6 @@ export async function loadPrintable(db: Db, id: string, doctorId: string | undef
 		student: { fullName: row.fullName, studentCode: row.studentCode },
 		recordNumber: row.recordNumber,
 		appointmentCode: row.appointmentCode,
-		primaryDiagnosis: { code: row.code, description: row.description },
 	};
 }
 
@@ -201,6 +199,8 @@ export async function annulPrescription(
 			clearGuardStatement(),
 		]);
 	} catch (error) {
+		// Se entregó en la farmacia: el trigger impide anularla (feature 004, FR-019a).
+		if (errorText(error).includes("PRESCRIPTION_DISPENSED")) throw new AppError("PRESCRIPTION_DISPENSED");
 		if (isGuardError(error)) throw new AppError("PRESCRIPTION_NOT_ANNULLABLE");
 		throw error;
 	}

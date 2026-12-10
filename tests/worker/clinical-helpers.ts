@@ -53,11 +53,18 @@ export async function insertMedication(
 	options: { name?: string; stock?: number; minStock?: number; expiresAt?: number } = {},
 ): Promise<string> {
 	const id = `med-${crypto.randomUUID()}`;
+	const stock = options.stock ?? 50;
+	// Las columnas antiguas quedan vacías: las existencias están en los lotes (feature 004).
 	await env.DB.prepare(
-		"INSERT INTO medicamento (id, code, name, presentation, stock, min_stock, lot, expires_at) VALUES (?, ?, ?, 'Tableta 500 mg', ?, ?, 'L-1', ?)",
+		"INSERT INTO medicamento (id, code, name, presentation, stock, min_stock, lot, expires_at) VALUES (?, ?, ?, 'Tableta 500 mg', 0, ?, '', 0)",
 	)
-		.bind(id, id, options.name ?? "Medicamento ficticio", options.stock ?? 50, options.minStock ?? 10, options.expiresAt ?? Date.now() + 365 * 86_400_000)
+		.bind(id, id, options.name ?? "Medicamento ficticio", options.minStock ?? 10)
 		.run();
+	if (stock > 0) {
+		await env.DB.prepare("INSERT INTO lote_medicamento (id, medicamento_id, number, quantity, expires_at, created_at) VALUES (?, ?, 'L-1', ?, ?, 0)")
+			.bind(`lot-${id}`, id, stock, options.expiresAt ?? Date.now() + 365 * 86_400_000)
+			.run();
+	}
 	return id;
 }
 

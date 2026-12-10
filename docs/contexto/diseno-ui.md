@@ -11,6 +11,7 @@ Los valores hex se muestrearon de las capturas en `ui/`. Implementarlos como tok
 | `rojo-500` (accent) | `#A21D22` | Contador de notificaciones, ítem de menú activo, fin del degradado (`#3A0000 → #A21D22`) |
 | `rojo-600` (link) | `#B00000` | Enlaces de acción ("¿Olvidó su contraseña?", "Ver ítems") |
 | `fondo` | `#EBEEF3` | Fondo de la aplicación |
+| `fondo-publico` | `#8E2428` | Fondo rojizo de las páginas públicas (login, recuperación, activación) |
 | `superficie` | `#FFFFFF` | Tarjetas |
 | `superficie-sutil` | `#F1F4F9` | Inputs, paneles internos de tarjeta |
 | `chip-rosa` | `#F7E8EB` | Etiquetas de especialidad / rol |
@@ -37,7 +38,7 @@ Contraste: texto blanco sobre `#5D0104` cumple AA. Verificar los chips con texto
 - Íconos de línea (p. ej. Lucide).
 
 ## Componentes clave por pantalla
-- **Login:** tarjeta central con escudo, "Universidad Nacional de San Cristóbal de Huamanga", campos correo y contraseña (con mostrar/ocultar), botón guinda "Iniciar Sesión"; panel derecho "Portal Institucional de Salud" y **"Accesos de prueba"** (3 usuarios demo que autocompletan el formulario, solo en entorno demo); horario de atención presencial.
+- **Login:** tarjeta central con el escudo oficial de la universidad (`public/escudo-unsch.png`), "Universidad Nacional de San Cristóbal de Huamanga", campos correo y contraseña (con mostrar/ocultar), botón guinda "Iniciar Sesión"; panel derecho "Portal Institucional de Salud" y **"Accesos de prueba"** (3 usuarios demo que autocompletan el formulario, solo en entorno demo); horario de atención presencial.
 - **Reserva (3 pasos):** stepper (1 Especialidad & Médico · 2 Fecha & Horario · 3 Confirmación & Ticket); selectores; tarjeta del médico; calendario semanal con cupos por día; cuadrícula de bloques de 30 min por turno mañana/tarde con leyenda (Disponible / Seleccionado / Ocupado / No disponible); panel lateral "Resumen de cita" con motivo opcional, checkbox de aceptación del reglamento y botón "Confirmar Cita Médica"; banner de éxito con código de cita y "Descargar ticket".
 - **Mis citas:** KPIs (Total, Próxima activa, Atenciones del año, Faltas/Sanciones), pestañas con conteo (Todas, Programadas, Atendidas, Canceladas), buscador, tarjetas de cita con código, especialidad, estado, médico, fecha, hora, motivo; panel lateral "Reglamento de Bienestar" y tarjeta "¿Tienes una urgencia médica?".
 - **Dashboard estudiante:** bienvenida, KPIs, tarjeta "Cita programada vigente" con pase digital (QR), acciones rápidas, especialidades disponibles, avisos y comunicados, normativa de cancelación.

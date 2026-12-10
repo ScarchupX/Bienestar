@@ -199,6 +199,18 @@ export interface PrescriptionItem {
 	quantity: number;
 }
 
+export type DispenseStatus = "pending" | "partial" | "complete";
+export const DISPENSE_STATUS_LABELS: Record<DispenseStatus, string> = {
+	pending: "Pendiente",
+	partial: "Dispensada parcialmente",
+	complete: "Dispensada",
+};
+
+export function dispenseStatusOf(items: { quantity: number; delivered: number }[]): DispenseStatus {
+	if (items.every((item) => item.delivered === 0)) return "pending";
+	return items.every((item) => item.delivered >= item.quantity) ? "complete" : "partial";
+}
+
 export interface Prescription {
 	id: string;
 	code: string;
@@ -208,13 +220,13 @@ export interface Prescription {
 	items: PrescriptionItem[];
 	annulment: { at: number; reason: string } | null;
 	canAnnul: boolean;
+	dispenseStatus: DispenseStatus;
 }
 
 export interface PrintablePrescription extends Prescription {
 	student: { fullName: string; studentCode: string };
 	recordNumber: string;
 	appointmentCode: string;
-	primaryDiagnosis: { code: string; description: string };
 }
 
 export interface PrintableCertificate {

@@ -227,10 +227,10 @@ export function LoginPage() {
 					</section>
 				)}
 
-				<section className="flex gap-3 px-2 text-sm text-texto-secundario">
-					<Info className="mt-0.5 size-5 shrink-0 text-texto" aria-hidden="true" />
+				<section className="flex gap-3 px-2 text-sm text-blanco">
+					<Info className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
 					<div>
-						<h2 className="font-semibold text-texto">Horario de Atención Presencial</h2>
+						<h2 className="font-semibold">Horario de Atención Presencial</h2>
 						<p>
 							Pabellón de Bienestar Universitario, Ciudad Universitaria: Lunes a Viernes de 07:30 a 16:30 hrs.
 						</p>

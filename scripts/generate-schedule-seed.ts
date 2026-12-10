@@ -1,10 +1,12 @@
 /**
  * Genera `seed/seed-schedule.sql` con fechas relativas al día de ejecución (research R12): agenda de
  * los médicos demo, bloques de las 4 semanas pasadas y las 4 publicadas, citas en todos los estados,
- * un cierre y un estudiante con penalidad. Datos ficticios; nunca aplicar en producción.
+ * un cierre, faltas y penalidades en los tres estados, y avisos leídos y no leídos (feature 004,
+ * FR-028). Datos ficticios; nunca aplicar en producción.
  */
 import { writeFileSync } from "node:fs";
 import { DAY_MS, addLimaDays, limaToUtc, utcToLimaParts } from "../src/shared/datetime";
+import { PENALTY_REASON, cycleOf, penaltyEnd } from "../src/shared/penalties";
 import { generateSlots, publicationEnd, type Slot, type SlotTemplate } from "../src/shared/slots";
 
 type Value = string | number | null;
@@ -94,6 +96,22 @@ for (const slot of slots) {
 	}
 }
 
+// La penalidad cumplida necesita faltas de hace más de 30 días, anteriores a la agenda publicada.
+function oldSlot(daysAgo: number): Slot {
+	const startsAt = limaToUtc(addLimaDays(today, -daysAgo), 480);
+	const slot: Slot = {
+		scheduleId: "hor-demo-medicina-m",
+		doctorId: "usr-medico-general",
+		roomId: "con-medicina",
+		startsAt,
+		endsAt: startsAt + 30 * 60_000,
+		status: "open",
+		closureId: null,
+	};
+	slots.push(slot);
+	return slot;
+}
+
 const SPECIALTY_OF: Record<string, string> = Object.fromEntries(plan.map((item) => [item.doctor, item.specialty]));
 
 interface DemoAppointment {
@@ -117,6 +135,12 @@ const appointments: DemoAppointment[] = [
 	{ student: 2, slot: pick("general", "future", 1), status: "scheduled" },
 	{ student: 3, slot: pick("psicologia", "future"), status: "scheduled", reason: "Orientación vocacional" },
 	{ student: 4, slot: pick("nutricion", "future"), status: "scheduled" },
+	// Faltas de la feature 004; van al final para no cambiar los identificadores anteriores.
+	{ student: 5, slot: pick("general", "past", 3), status: "no_show" },
+	{ student: 6, slot: oldSlot(60), status: "no_show" },
+	{ student: 6, slot: oldSlot(53), status: "no_show" },
+	{ student: 7, slot: pick("odontologia", "past", 2), status: "no_show" },
+	{ student: 7, slot: pick("psicologia", "past", 1), status: "no_show" },
 ];
 
 const lines: string[] = [
@@ -207,16 +231,70 @@ appointments.forEach((appointment, index) => {
 
 lines.push(
 	`INSERT INTO contador_cita (year, last_number) VALUES (${year}, ${appointments.length}) ON CONFLICT(year) DO UPDATE SET last_number = max(last_number, excluded.last_number);`,
-	insert("penalidad", {
-		id: "pen-demo-1",
-		estudiante_id: "usr-estudiante-10",
-		reason: "2 inasistencias injustificadas",
-		status: "active",
+	// Las faltas de demostración son posteriores a la instalación del control.
+	"UPDATE control_inasistencia SET enabled_at = 0 WHERE id = 1;",
+);
+
+/** Identificador de la `n`-ésima cita en Inasistencia del estudiante. */
+function absentAppointment(student: number, n = 0): string {
+	const found = appointments.flatMap((a, index) => (a.student === student && a.status === "no_show" ? [index] : []));
+	return `cit-demo-${found[n]! + 1}`;
+}
+
+function penalty(id: string, student: number, startsAt: number, extra: Record<string, Value>): string {
+	return insert("penalidad", {
+		id,
+		estudiante_id: `usr-estudiante-${student}`,
+		reason: PENALTY_REASON,
 		days: 30,
-		starts_at: now - 2 * DAY_MS,
-		ends_at: now + 28 * DAY_MS,
-		created_at: now,
-	}),
+		starts_at: startsAt,
+		ends_at: penaltyEnd(startsAt),
+		created_at: startsAt,
+		first_cita_id: absentAppointment(student, 0),
+		second_cita_id: absentAppointment(student, 1),
+		...extra,
+	});
+}
+
+const completedStart = now - 45 * DAY_MS;
+lines.push(
+	penalty("pen-demo-1", 10, now - 2 * DAY_MS, { status: "active" }),
+	penalty("pen-demo-2", 6, completedStart, { status: "completed", completed_at: penaltyEnd(completedStart) }),
+	// Se crea activa y se revoca después, como en la aplicación: así quedan los dos avisos.
+	penalty("pen-demo-3", 7, now - 5 * DAY_MS, { status: "active" }),
+	`UPDATE penalidad SET status = 'revoked', revoked_at = ${now - DAY_MS}, revoked_by = '${ADMIN}', revoke_reason = 'Descargo ficticio aceptado por la DBU.' WHERE id = 'pen-demo-3' AND status = 'active';`,
+);
+
+function absence(appointmentId: string, extra: Record<string, Value>): string {
+	const { slot, student } = appointments[Number(appointmentId.slice("cit-demo-".length)) - 1]!;
+	return insert("inasistencia", {
+		cita_id: appointmentId,
+		estudiante_id: `usr-estudiante-${student}`,
+		cycle: cycleOf(slot.startsAt),
+		origin: "doctor",
+		state: "countable",
+		marked_at: slot.endsAt,
+		...extra,
+	});
+}
+
+lines.push(
+	// Una sola falta computable, y otra marcada por el sistema que espera confirmación.
+	absence(absentAppointment(1), {}),
+	absence(absentAppointment(5), { origin: "system", state: "pending" }),
+	...[0, 1].flatMap((n) => [
+		absence(absentAppointment(10, n), { penalidad_id: "pen-demo-1" }),
+		absence(absentAppointment(6, n), { penalidad_id: "pen-demo-2" }),
+		absence(absentAppointment(7, n), {
+			penalidad_id: "pen-demo-3",
+			state: "forgiven",
+			resolved_at: now - DAY_MS,
+			resolved_by: ADMIN,
+			note: "Descargo ficticio aceptado por la DBU.",
+		}),
+	]),
+	// Un aviso ya leído; el resto queda sin leer.
+	`UPDATE notificacion SET read_at = ${now} WHERE rowid = (SELECT MIN(rowid) FROM notificacion WHERE usuario_id = 'usr-estudiante-1');`,
 );
 
 writeFileSync("seed/seed-schedule.sql", `${lines.join("\n")}\n`, "utf8");

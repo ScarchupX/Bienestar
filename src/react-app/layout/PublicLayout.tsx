@@ -38,9 +38,7 @@ export function InstitutionalCard({
 		>
 			<div className="px-6 pt-8 pb-8 sm:px-10">
 				<header className="text-center">
-					<div className="mx-auto mb-4 flex size-24 items-center justify-center rounded-xl bg-superficie-sutil">
-						<img src="/escudo.svg" alt="Escudo de la UNSCH" className="size-20" />
-					</div>
+					<img src="/escudo-unsch.png" alt="Escudo de la UNSCH" width={149} height={199} className="mx-auto mb-4 h-32 w-auto" />
 					<p className="text-xs font-bold tracking-[0.2em] text-rojo-600">FUNDADA EN 1677 • AYACUCHO, PERÚ</p>
 					<h1 className="mt-2 font-serif text-3xl leading-tight font-bold text-guinda-900 sm:text-4xl">
 						Universidad Nacional de San Cristóbal de Huamanga

@@ -29,6 +29,7 @@ interface Row {
 	arrivalLate: number;
 	noShowAt: number | null;
 	hasConsultation: number;
+	systemAbsence: number;
 }
 
 function toDoctorAppointment(row: Row, now: number): DoctorAppointment {
@@ -57,9 +58,9 @@ function toDoctorAppointment(row: Row, now: number): DoctorAppointment {
 		actions: {
 			canMarkArrival: pending && inWindow,
 			canUndoArrival: waiting && isSameLimaDay(row.arrivedAt!, now),
-			canMarkNoShow: pending && now >= noShowAllowedAt(row.startsAt),
+			canMarkNoShow: pending && now >= noShowAllowedAt(row.startsAt) && now < deadlineAfter(row.startsAt),
 			noShowAllowedAt: pending ? noShowAllowedAt(row.startsAt) : null,
-			canUndoNoShow: row.status === "no_show" && row.noShowAt !== null && isSameLimaDay(row.noShowAt, now),
+			canUndoNoShow: row.status === "no_show" && row.noShowAt !== null && isSameLimaDay(row.noShowAt, now) && row.systemAbsence !== 1,
 			canAttend: waiting,
 		},
 	};
@@ -71,7 +72,8 @@ export async function doctorAppointments(db: Db, doctorId: string, condition: SQ
 		SELECT c.id AS id, c.code AS code, c.status AS status, c.starts_at AS startsAt, c.estudiante_id AS studentId,
 			u.first_names AS firstNames, u.last_names AS lastNames, e.student_code AS studentCode, c.reason AS reason,
 			c.arrived_at AS arrivedAt, c.arrival_late AS arrivalLate, c.no_show_at AS noShowAt,
-			EXISTS (SELECT 1 FROM consulta k WHERE k.cita_id = c.id) AS hasConsultation
+			EXISTS (SELECT 1 FROM consulta k WHERE k.cita_id = c.id) AS hasConsultation,
+			EXISTS (SELECT 1 FROM inasistencia i WHERE i.cita_id = c.id AND i.origin = 'system') AS systemAbsence
 		FROM cita c
 		JOIN estudiante e ON e.usuario_id = c.estudiante_id
 		JOIN usuario u ON u.id = c.estudiante_id

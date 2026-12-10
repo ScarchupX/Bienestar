@@ -16,6 +16,7 @@ export function appointment(over: Partial<Appointment> = {}): Appointment {
 		reason: "Control general",
 		rescheduled: false,
 		pendingRecord: false,
+		justified: false,
 		dbuReason: null,
 		cancellation: null,
 		version: 1,

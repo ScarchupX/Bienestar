@@ -35,7 +35,7 @@ export function Sidebar({ items, roleLabel, userCode, version, open = false, onC
 			>
 				<div className="flex items-start justify-between gap-3 px-6 pt-6 pb-5">
 					<div className="flex items-center gap-3">
-						<img src="/escudo.svg" alt="" className="size-11 rounded-full bg-blanco p-1" />
+						<img src="/escudo-unsch.png" alt="" className="h-14 w-12 rounded-lg bg-blanco object-contain p-1" />
 						<div>
 							<p className="font-serif text-2xl leading-tight font-bold">UNSCH</p>
 							<p className="text-xs tracking-wide uppercase">Bienestar Universitario</p>

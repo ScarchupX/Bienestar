@@ -1,10 +1,15 @@
 /** Tipos de bindings y validación de la configuración de entornos (FR-008, research R15). */
 import type { Role } from "@shared/roles";
+import type { EmailBinding } from "./email/cloudflare-email-sender";
 
 export interface Bindings {
 	DB: D1Database;
 	APP_ENV: string;
 	DEMO_MODE: string;
+	/** Correo real (research R6): sin `"true"` los correos van a la bandeja simulada. */
+	EMAIL_ENABLED?: string;
+	EMAIL_FROM?: string;
+	EMAIL?: EmailBinding;
 }
 
 export type AppEnvName = "local" | "demo" | "production";

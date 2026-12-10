@@ -4,6 +4,7 @@ import type { ApiErrorBody } from "@shared/errors";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { auditRows, insertMedication, waitingPatient } from "./clinical-helpers";
+import { insertLot } from "./dbu-helpers";
 import { apiFetch, json } from "./helpers";
 import { DAY, row } from "./schedule-helpers";
 
@@ -53,7 +54,7 @@ describe("receta de la consulta", () => {
 		const low = await insertMedication({ stock: 0, minStock: 5 });
 		const { result, doctor } = await saved([item(low)]);
 		expect(result.prescription!.code).toMatch(/^R-\d{4}-\d{5}$/);
-		expect(await row("SELECT stock FROM medicamento WHERE id = ?", low)).toEqual({ stock: 0 });
+		expect(await row("SELECT COUNT(*) AS n FROM movimiento_inventario WHERE medicamento_id = ?", low)).toEqual({ n: 0 });
 		expect((await auditRows(doctor.id)).map((entry) => entry.action)).toContain("prescription_issued");
 	});
 
@@ -75,6 +76,12 @@ describe("receta de la consulta", () => {
 		expect(await row("SELECT status FROM cita WHERE id = ?", appointment.id)).toEqual({ status: "scheduled" });
 	});
 
+	it("se receta con algún lote vigente aunque otro esté vencido (FR-019b)", async () => {
+		const medicationId = await insertMedication({ expiresAt: Date.now() - 1 });
+		await insertLot(medicationId, { quantity: 1 });
+		expect((await saved([item(medicationId)])).result.prescription).not.toBeNull();
+	});
+
 	it("la consulta se devuelve completa y la receta trae los datos de la hoja impresa", async () => {
 		const owner = await saved();
 		const detail = await view(owner);
@@ -94,12 +101,13 @@ describe("receta de la consulta", () => {
 		expect(printable).toMatchObject({
 			code: owner.result.prescription!.code,
 			kind: "primary",
-			primaryDiagnosis: { code: "J00" },
 			recordNumber: expect.stringMatching(/^HC-/) as string,
 			appointmentCode: detail.appointmentCode,
 			student: { studentCode: expect.any(String) as string },
 			doctor: { licenseNumber: expect.any(String) as string, specialty: expect.any(String) as string },
 		});
+		// La hoja impresa no lleva diagnóstico (feature 004, FR-019c).
+		expect(JSON.stringify(printable)).not.toMatch(/primaryDiagnosis|J00/);
 		expect((await auditRows(owner.doctor.id)).filter((entry) => entry.action === "viewed").map((entry) => entry.resource_type)).toEqual([
 			"consultation",
 			"prescription",

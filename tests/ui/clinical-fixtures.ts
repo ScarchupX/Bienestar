@@ -23,6 +23,7 @@ export const PRESCRIPTION: Prescription = {
 	],
 	annulment: null,
 	canAnnul: true,
+	dispenseStatus: "pending",
 };
 
 export const CONSULTATION: Consultation = {
@@ -51,5 +52,4 @@ export const PRINTABLE: PrintablePrescription = {
 	student: { fullName: "Ana Ficticia Ramos", studentCode: "20260001" },
 	recordNumber: "HC-2026-0001",
 	appointmentCode: "C-2026-00001",
-	primaryDiagnosis: { code: "J02", description: "Faringitis aguda" },
 };

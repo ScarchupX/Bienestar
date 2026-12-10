@@ -1,8 +1,9 @@
 /** Una receta con sus ítems, anulación y enlace de impresión (FR-022b, FR-023). */
-import { PRESCRIPTION_KIND_LABELS, type Prescription } from "@shared/clinical";
+import { DISPENSE_STATUS_LABELS, PRESCRIPTION_KIND_LABELS, type Prescription } from "@shared/clinical";
 import { formatDate } from "@shared/datetime";
 import { Printer } from "lucide-react";
 import { Link } from "react-router";
+import { DISPENSE_TONES } from "../lib/dispense-tones";
 import { Button } from "./Button";
 import { StatusChip } from "./StatusChip";
 
@@ -15,7 +16,11 @@ export function PrescriptionCard({ prescription, onAnnul }: { prescription: Pres
 					{PRESCRIPTION_KIND_LABELS[prescription.kind]} {code}
 				</h4>
 				<span className="text-sm text-texto-secundario">{formatDate(prescription.issuedAt)}</span>
-				{annulment && <StatusChip label="ANULADA" tone="danger" />}
+				{annulment ? (
+					<StatusChip label="ANULADA" tone="danger" />
+				) : (
+					<StatusChip label={DISPENSE_STATUS_LABELS[prescription.dispenseStatus]} tone={DISPENSE_TONES[prescription.dispenseStatus]} />
+				)}
 			</div>
 			{annulment && (
 				<p className="text-sm text-guinda-800">

@@ -33,7 +33,7 @@ const MEDICATIONS: [string, string, number, number, number][] = [
 	["Omeprazol 20 mg", "Cápsula", 90, 40, 365],
 	["Sales de rehidratación oral", "Sobre", 25, 50, 200],
 	["Clorfenamina 4 mg", "Tableta", 0, 20, 220],
-	["Naproxeno 550 mg", "Tableta", 75, 30, 270],
+	["Naproxeno 550 mg", "Tableta", 75, 30, 45],
 	["Hioscina 10 mg", "Tableta", 60, 20, 310],
 	["Sulfato ferroso 300 mg", "Tableta", 120, 40, 450],
 	["Metronidazol 500 mg", "Tableta", 40, 20, -5],
@@ -192,18 +192,35 @@ export function buildClinicalSeed(now: number): string[] {
 	const base = Math.min(Math.max(Math.floor(now / HALF_HOUR) * HALF_HOUR, dayStart + 4 * HALF_HOUR), dayStart + DAY_MS - 4 * HALF_HOUR);
 	const times = [-2, -1, 1, 2].map((step) => base + step * HALF_HOUR);
 
-	const lines: string[] = MEDICATIONS.map(([name, presentation, stock, minStock, days], index) =>
-		insert("medicamento", {
-			id: `med-demo-${index + 1}`,
+	const lines: string[] = MEDICATIONS.flatMap(([name, presentation, stock, minStock, days], index) => {
+		const id = `med-demo-${index + 1}`;
+		const header = insert("medicamento", {
+			id,
 			code: `MED-${String(index + 1).padStart(3, "0")}`,
 			name,
 			presentation,
-			stock,
+			// Las existencias están en los lotes (feature 004).
+			stock: 0,
 			min_stock: minStock,
-			lot: `L-DEMO-${index + 1}`,
-			expires_at: dayStart + days * DAY_MS,
-		}),
-	);
+			lot: "",
+			expires_at: 0,
+		});
+		if (stock === 0) return [header];
+		const lot = `lot-demo-${index + 1}`;
+		return [
+			header,
+			insert("lote_medicamento", {
+				id: lot,
+				medicamento_id: id,
+				number: `L-DEMO-${index + 1}`,
+				quantity: stock,
+				expires_at: dayStart + days * DAY_MS,
+				created_at: now,
+			}),
+			// Desde el lote: si la semilla ya se aplicó sobre una base migrada, no se repite el ingreso.
+			`INSERT OR IGNORE INTO movimiento_inventario (id, medicamento_id, lote_id, type, quantity, balance, created_at) SELECT 'mov-demo-${index + 1}', medicamento_id, id, 'in', ${stock}, ${stock}, ${now} FROM lote_medicamento WHERE id = '${lot}';`,
+		];
+	});
 
 	DEMO_DOCTORS.forEach((doctor, doctorIndex) => {
 		times.forEach((startsAt, slot) => {

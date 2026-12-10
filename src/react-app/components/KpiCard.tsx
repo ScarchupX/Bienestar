@@ -1,7 +1,8 @@
-/** Indicador numérico de las pantallas del estudiante. */
+/** Indicador numérico de las pantallas del estudiante y del panel administrativo. */
 import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
-export function KpiCard({ label, value, hint, icon: Icon }: { label: string; value: string | number; hint?: string; icon: LucideIcon }) {
+export function KpiCard({ label, value, hint, icon: Icon }: { label: string; value: string | number; hint?: ReactNode; icon: LucideIcon }) {
 	return (
 		<div className="flex items-start justify-between gap-3 rounded-card bg-superficie p-4 shadow-card">
 			<div>

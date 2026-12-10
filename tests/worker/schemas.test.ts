@@ -6,6 +6,17 @@ import {
 	consultationMessage,
 	consultationSchema,
 } from "@shared/schemas/clinical";
+import { addLimaDays, utcToLimaParts } from "@shared/datetime";
+import {
+	dispenseInput,
+	lotInput,
+	medicationInput,
+	medicationUpdateInput,
+	prescriptionLookupInput,
+	reportQuery,
+	resolutionInput,
+	writeoffInput,
+} from "@shared/schemas/dbu";
 import { describe, expect, it } from "vitest";
 import { MESSAGES, emailSchema, fieldErrors, newPasswordSchema } from "@shared/schemas/common";
 import { loginInput, setPasswordInput } from "@shared/schemas/auth";
@@ -265,5 +276,51 @@ describe("ficha clínica (FR-009 a FR-025)", () => {
 		expect(addendumSchema.safeParse({ text: "abcd" }).success).toBe(false);
 		expect(addendumSchema.safeParse({ text: "x".repeat(1001) }).success).toBe(false);
 		expect(annulmentSchema.safeParse({ reason: "x".repeat(201) }).success).toBe(false);
+	});
+});
+
+describe("feature 004: DBU", () => {
+	const requestId = "3f2b0c1e-9a1d-4d7e-9c1a-0f0f0f0f0f0f";
+	const tomorrow = addLimaDays(utcToLimaParts(Date.now()).date, 1);
+	const today = utcToLimaParts(Date.now()).date;
+
+	it("revocación y justificación piden de 10 a 500 caracteres", () => {
+		for (const reason of ["corto", "         ", "x".repeat(501)]) expect(resolutionInput.safeParse({ reason }).success).toBe(false);
+		expect(resolutionInput.safeParse({ reason: "Sustento médico presentado" }).success).toBe(true);
+	});
+
+	it("medicamento: datos obligatorios, stock mínimo entero no negativo y versión al editar", () => {
+		const medication = { code: "MED-1", name: "Paracetamol", presentation: "Tableta", minStock: 0 };
+		expect(medicationInput.safeParse(medication).success).toBe(true);
+		expect(medicationInput.safeParse({ ...medication, minStock: -1 }).success).toBe(false);
+		expect(medicationInput.safeParse({ ...medication, minStock: 1.5 }).success).toBe(false);
+		expect(medicationInput.safeParse({ ...medication, name: " " }).success).toBe(false);
+		expect(medicationUpdateInput.safeParse(medication).success).toBe(false);
+		expect(medicationUpdateInput.safeParse({ ...medication, version: 1 }).success).toBe(true);
+	});
+
+	it("lote con cantidad positiva y vencimiento futuro; baja con motivo", () => {
+		const lot = { requestId, number: "L-1", quantity: 1, expiresOn: tomorrow };
+		expect(lotInput.safeParse(lot).success).toBe(true);
+		expect(lotInput.safeParse({ ...lot, quantity: 0 }).success).toBe(false);
+		expect(errorsOf(lotInput.safeParse({ ...lot, expiresOn: today }))).toHaveProperty("expiresOn");
+		expect(writeoffInput.safeParse({ requestId, reason: " " }).success).toBe(false);
+	});
+
+	it("receta: dos códigos y entregas sin ítems repetidos ni cantidades en cero", () => {
+		expect(prescriptionLookupInput.safeParse({ code: "R-2026-00001", studentCode: "20240001" }).success).toBe(true);
+		expect(prescriptionLookupInput.safeParse({ code: "R-2026-00001" }).success).toBe(false);
+		const dispense = { requestId, code: "R-2026-00001", studentCode: "20240001", items: [{ position: 1, quantity: 1 }] };
+		expect(dispenseInput.safeParse(dispense).success).toBe(true);
+		expect(dispenseInput.safeParse({ ...dispense, items: [] }).success).toBe(false);
+		expect(dispenseInput.safeParse({ ...dispense, items: [{ position: 1, quantity: 0 }] }).success).toBe(false);
+		expect(dispenseInput.safeParse({ ...dispense, items: [dispense.items[0], dispense.items[0]] }).success).toBe(false);
+	});
+
+	it("reportes: periodo en orden y de un año como máximo", () => {
+		expect(reportQuery.safeParse({ from: "2026-01-01", to: "2026-12-31" }).success).toBe(true);
+		expect(errorsOf(reportQuery.safeParse({ from: "2026-02-01", to: "2026-01-31" }))).toHaveProperty("to");
+		expect(errorsOf(reportQuery.safeParse({ from: "2026-01-01", to: "2027-01-01" }))).toHaveProperty("to");
+		expect(reportQuery.safeParse({ from: "2026-01-01" }).success).toBe(false);
 	});
 });

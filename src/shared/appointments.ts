@@ -70,6 +70,8 @@ export interface Appointment {
 	reason: string | null;
 	rescheduled: boolean;
 	pendingRecord: boolean;
+	/** Inasistencia justificada o perdonada; nunca viaja el motivo (FR-007a). */
+	justified: boolean;
 	dbuReason: string | null;
 	cancellation: { at: number; reason: string; late: boolean } | null;
 	version: number;

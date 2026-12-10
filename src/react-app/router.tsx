@@ -20,6 +20,7 @@ import { NotFoundPage } from "./pages/NotFoundPage";
 import { PatientRecordPage } from "./pages/PatientRecordPage";
 import { CertificatePrintPage } from "./pages/print/CertificatePrintPage";
 import { PrescriptionPrintPage } from "./pages/print/PrescriptionPrintPage";
+import { ReportPrintPage } from "./pages/print/ReportPrintPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { SetPasswordPage } from "./pages/SetPasswordPage";
 import { TicketPage } from "./pages/TicketPage";
@@ -74,6 +75,11 @@ export const routes: RouteObject[] = [
 				path: "/admin",
 				element: <AdminPanelPage />,
 				handle: handle({ crumb: "Panel Administrativo", roles: ["admin"] }),
+			},
+			{
+				path: "/imprimir/reporte/:kind",
+				element: <ReportPrintPage />,
+				handle: handle({ crumb: "Reporte", roles: ["admin"] }),
 			},
 			{
 				path: "/horarios",
