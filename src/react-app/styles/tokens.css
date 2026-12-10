@@ -14,6 +14,7 @@
 	--color-rojo-500: #a21d22;
 	--color-rojo-600: #b00000;
 	--color-fondo: #ebeef3;
+	--color-fondo-publico: #8e2428;
 	--color-superficie: #ffffff;
 	--color-superficie-sutil: #f1f4f9;
 	--color-chip-rosa: #f7e8eb;
@@ -45,7 +46,7 @@
 
 /* Fondo punteado sutil de las páginas públicas (07-login.png). */
 @utility bg-puntos {
-	background-color: var(--color-fondo);
-	background-image: radial-gradient(color-mix(in srgb, var(--color-texto) 14%, transparent) 1px, transparent 1px);
+	background-color: var(--color-fondo-publico);
+	background-image: radial-gradient(color-mix(in srgb, var(--color-blanco) 14%, transparent) 1px, transparent 1px);
 	background-size: 24px 24px;
 }
