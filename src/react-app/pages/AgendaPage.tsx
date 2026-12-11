@@ -1,20 +1,25 @@
 /** Agenda de Citas del médico (CU-09; FR-001 a FR-006). */
 import { APPOINTMENT_STATUS_LABELS, type AppointmentStatus } from "@shared/appointments";
-import { isSameLimaDay, limaDateOf, type AgendaSlot, type DoctorAppointment } from "@shared/clinical";
-import { addLimaDays, formatDate, formatDateTime, formatLongDate, formatTime, limaToUtc } from "@shared/datetime";
+import { isSameLimaDay, limaDateOf, type DoctorAppointment } from "@shared/clinical";
+import {
+	addLimaDays,
+	formatDateTime,
+	formatLongDate,
+	formatTime,
+	limaToUtc,
+	limaWeekStart,
+	utcToLimaParts,
+} from "@shared/datetime";
 import { ChevronLeft, ChevronRight, Stethoscope } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
-import { useAgendaDay, useAgendaWeek, useAttendance, useWaiting, type AttendancePath } from "../api/agenda";
+import { useAgendaWeek, useAttendance, useWaiting, type AttendancePath } from "../api/agenda";
+import { AgendaCalendar } from "../components/AgendaCalendar";
 import { Button } from "../components/Button";
 import { Dialog } from "../components/Dialog";
-import { EmptyState } from "../components/EmptyState";
 import { StatusChip } from "../components/StatusChip";
-import { Tabs } from "../components/Tabs";
 import { TextField } from "../components/TextField";
 import { useToast } from "../components/Toast";
-
-type View = "day" | "week";
 
 const DONE: Record<AttendancePath, string> = {
 	arrival: "Llegada registrada.",
@@ -91,12 +96,11 @@ function Flags({ appointment }: { appointment: DoctorAppointment }) {
 	);
 }
 
-function AppointmentRow({ appointment, ...props }: ActionProps) {
+function AppointmentDetail({ appointment, ...props }: ActionProps) {
 	const arrived = appointment.arrivedAt !== null && appointment.status === "scheduled";
 	return (
-		<article aria-label={`${appointment.student.fullName}, ${appointment.code}`} className="space-y-2">
+		<div className="space-y-3">
 			<div className="flex flex-wrap items-center gap-2">
-				<h3 className="font-semibold text-texto">{appointment.student.fullName}</h3>
 				<StatusChip label={APPOINTMENT_STATUS_LABELS[appointment.status]} tone={TONES[appointment.status]} />
 				{arrived && <StatusChip label="En espera" tone="success" dot />}
 				<Flags appointment={appointment} />
@@ -106,45 +110,37 @@ function AppointmentRow({ appointment, ...props }: ActionProps) {
 				{appointment.reason && ` · ${appointment.reason}`}
 			</p>
 			<Actions appointment={appointment} {...props} />
-		</article>
+		</div>
 	);
 }
 
-function Slot({ slot, ...props }: { slot: AgendaSlot } & Omit<ActionProps, "appointment">) {
-	return (
-		<li className={`${card} grid gap-3 sm:grid-cols-[7rem_1fr]`}>
-			<p className="font-serif font-bold text-texto">
-				{formatTime(slot.startsAt)} – {formatTime(slot.endsAt)}
-			</p>
-			<div className="space-y-3">
-				{slot.state === "closed" && <p className="text-sm text-texto-secundario">Cerrado: {slot.closureReason ?? "sin motivo"}</p>}
-				{slot.state === "free" && slot.appointments.length === 0 && <p className="text-sm text-texto-secundario">Libre</p>}
-				{slot.appointments.map((appointment) => (
-					<AppointmentRow key={appointment.id} appointment={appointment} {...props} />
-				))}
-			</div>
-		</li>
-	);
-}
+const isSunday = (date: string) => utcToLimaParts(limaToUtc(date, 720)).weekday === 7;
+/** El calendario va de lunes a sábado: un domingo se muestra como el lunes siguiente (FR-012). */
+const skipSunday = (date: string) => (isSunday(date) ? addLimaDays(date, 1) : date);
 
 export function AgendaPage() {
-	const [today] = useState(() => limaDateOf(Date.now()));
-	const [view, setView] = useState<View>("day");
+	const [today] = useState(() => skipSunday(limaDateOf(Date.now())));
 	const [date, setDate] = useState(today);
+	const [selectedId, setSelectedId] = useState<string | null>(null);
 	const [confirming, setConfirming] = useState<DoctorAppointment | null>(null);
-	const day = useAgendaDay(date);
-	const week = useAgendaWeek(date, view === "week");
+	const week = useAgendaWeek(limaWeekStart(limaToUtc(date, 720)));
 	const waiting = useWaiting();
 	const attendance = useAttendance();
 	const toast = useToast();
-	const step = view === "day" ? 1 : 7;
-	const failed = [day, week, waiting].find((query) => query.isError);
+	const failed = [week, waiting].find((query) => query.isError);
+	// Se busca en los datos para que el detalle se actualice con cada recarga.
+	const selected = week.data?.days
+		.flatMap((day) => day.slots.flatMap((slot) => slot.appointments))
+		.find((appointment) => appointment.id === selectedId);
 
 	function send(appointment: DoctorAppointment, path: AttendancePath) {
 		attendance.mutate(
 			{ id: appointment.id, path },
 			{
-				onSuccess: () => toast.show(DONE[path]),
+				onSuccess: () => {
+					toast.show(DONE[path]);
+					setSelectedId(null);
+				},
 				onError: (error) => toast.show(error.message, "error"),
 				onSettled: () => setConfirming(null),
 			},
@@ -153,14 +149,46 @@ export function AgendaPage() {
 
 	const actionProps = {
 		busy: attendance.isPending,
-		onAct: (appointment: DoctorAppointment, path: AttendancePath) =>
-			path === "no-show" ? setConfirming(appointment) : send(appointment, path),
+		onAct: (appointment: DoctorAppointment, path: AttendancePath) => {
+			if (path !== "no-show") return send(appointment, path);
+			setSelectedId(null);
+			setConfirming(appointment);
+		},
 	};
 
+	function moveDay(step: 1 | -1) {
+		const target = addLimaDays(date, step);
+		setDate(isSunday(target) ? addLimaDays(target, step) : target);
+	}
+
 	const arrow = "rounded-lg bg-superficie-sutil p-3 text-texto ring-1 ring-texto/15 hover:bg-fondo";
+	/** Flechas por semana desde 768 px y por día en celular. */
+	const arrows = (step: 1 | -1) => {
+		const Icon = step === 1 ? ChevronRight : ChevronLeft;
+		return (
+			<>
+				<button
+					type="button"
+					className={`${arrow} max-md:hidden`}
+					aria-label={step === 1 ? "Semana siguiente" : "Semana anterior"}
+					onClick={() => setDate(addLimaDays(date, step * 7))}
+				>
+					<Icon className="size-4" aria-hidden="true" />
+				</button>
+				<button
+					type="button"
+					className={`${arrow} md:hidden`}
+					aria-label={step === 1 ? "Día siguiente" : "Día anterior"}
+					onClick={() => moveDay(step)}
+				>
+					<Icon className="size-4" aria-hidden="true" />
+				</button>
+			</>
+		);
+	};
 
 	return (
-		<div className="mx-auto max-w-6xl space-y-5">
+		<div className="mx-auto max-w-7xl space-y-5">
 			<header>
 				<h1 className="font-serif text-3xl font-bold text-texto">Agenda de Citas</h1>
 				<p className="mt-1 text-sm text-texto-secundario first-letter:uppercase">{formatLongDate(limaToUtc(date, 720))}</p>
@@ -172,69 +200,30 @@ export function AgendaPage() {
 				</p>
 			)}
 
-			<div className="grid items-start gap-5 lg:grid-cols-[1fr_20rem]">
-				<div className="space-y-4">
+			<div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_17rem]">
+				<div className="min-w-0 space-y-4">
 					<div className={`${card} flex flex-wrap items-end gap-3`}>
-						<button type="button" className={arrow} aria-label={view === "day" ? "Día anterior" : "Semana anterior"} onClick={() => setDate(addLimaDays(date, -step))}>
-							<ChevronLeft className="size-4" aria-hidden="true" />
-						</button>
-						<TextField label="Fecha" type="date" value={date} onChange={(event) => event.target.value && setDate(event.target.value)} />
-						<button type="button" className={arrow} aria-label={view === "day" ? "Día siguiente" : "Semana siguiente"} onClick={() => setDate(addLimaDays(date, step))}>
-							<ChevronRight className="size-4" aria-hidden="true" />
-						</button>
+						{arrows(-1)}
+						<TextField
+							label="Fecha"
+							type="date"
+							value={date}
+							onChange={(event) => event.target.value && setDate(skipSunday(event.target.value))}
+						/>
+						{arrows(1)}
 						<Button variant="secondary" onClick={() => setDate(today)}>
 							Hoy
 						</Button>
 					</div>
 
-					<Tabs
-						label="Vista de la agenda"
-						tone="brand"
-						value={view}
-						onChange={setView}
-						items={[
-							{ key: "day", label: "Día" },
-							{ key: "week", label: "Semana" },
-						]}
-					>
-						{view === "day" ? (
-							<>
-								{day.isPending && (
-									<p role="status" className="text-sm text-texto-secundario">
-										Cargando la agenda…
-									</p>
-								)}
-								{day.data?.slots.length === 0 && (
-									<div className={card}>
-										<EmptyState title="Sin horarios este día" description="Elige otra fecha o revisa la vista semanal." />
-									</div>
-								)}
-								<ul className="space-y-3">
-									{day.data?.slots.map((slot) => <Slot key={slot.startsAt} slot={slot} {...actionProps} />)}
-								</ul>
-							</>
-						) : (
-							<ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-								{week.data?.days.map((item) => (
-									<li key={item.date}>
-										<button
-											type="button"
-											className={`${card} w-full text-left hover:bg-superficie-sutil`}
-											onClick={() => {
-												setDate(item.date);
-												setView("day");
-											}}
-										>
-											<span className="block font-serif font-bold text-texto">{formatDate(limaToUtc(item.date, 720))}</span>
-											<span className="block text-sm text-texto-secundario">
-												{item.appointments === 1 ? "1 cita" : `${item.appointments} citas`}
-											</span>
-										</button>
-									</li>
-								))}
-							</ul>
+					<div className={card}>
+						{week.isPending && (
+							<p role="status" className="text-sm text-texto-secundario">
+								Cargando la agenda…
+							</p>
 						)}
-					</Tabs>
+						{week.data && <AgendaCalendar week={week.data} selectedDate={date} onSelect={setSelectedId} />}
+					</div>
 				</div>
 
 				<section aria-labelledby="pacientes-en-espera" className={card}>
@@ -258,6 +247,17 @@ export function AgendaPage() {
 					</ul>
 				</section>
 			</div>
+
+			{selected && (
+				<Dialog
+					open
+					title={selected.student.fullName}
+					description={formatDateTime(selected.startsAt)}
+					onClose={() => setSelectedId(null)}
+				>
+					<AppointmentDetail appointment={selected} {...actionProps} />
+				</Dialog>
+			)}
 
 			{confirming && (
 				<Dialog

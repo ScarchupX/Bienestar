@@ -32,12 +32,12 @@ import { KpiCard } from "../components/KpiCard";
 import { StatusChip } from "../components/StatusChip";
 import { cn } from "../lib/cn";
 
-const ACTIONS: { title: string; text: string; icon: LucideIcon; to?: string; primary?: boolean }[] = [
+const ACTIONS: { title: string; text: string; icon: LucideIcon; to: string; primary?: boolean }[] = [
 	{ title: "Agendar Nueva Cita", text: "Elige especialidad, médico y turno.", icon: CalendarPlus, to: "/horarios", primary: true },
 	{ title: "Consultar Horarios", text: "Turnos disponibles por especialidad.", icon: Clock, to: "/horarios" },
 	{ title: "Historial de Citas", text: "Tus citas, cambios y cancelaciones.", icon: History, to: "/citas" },
-	{ title: "Historial Clínico", text: "Diagnósticos y antecedentes de salud.", icon: FileHeart },
-	{ title: "Recetas Vigentes", text: "Medicamentos indicados.", icon: Pill },
+	{ title: "Historial Clínico", text: "Diagnósticos y antecedentes de salud.", icon: FileHeart, to: "/historial" },
+	{ title: "Recetas Vigentes", text: "Medicamentos indicados.", icon: Pill, to: "/recetas" },
 ];
 
 const SPECIALTY_ICONS: Record<string, LucideIcon> = {
@@ -196,38 +196,23 @@ export function StudentHome({ firstName }: { firstName: string }) {
 
 			<Section title="Acciones rápidas">
 				<ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-					{ACTIONS.map(({ title, text, icon: Icon, to, primary }) => {
-						const body = (
-							<>
+					{ACTIONS.map(({ title, text, icon: Icon, to, primary }) => (
+						<li key={title}>
+							<Link
+								to={to}
+								className={cn(
+									"flex h-full flex-col rounded-lg p-4",
+									primary
+										? "bg-guinda-700 text-blanco hover:bg-guinda-900"
+										: "bg-superficie-sutil text-texto ring-1 ring-texto/10 hover:ring-guinda-700",
+								)}
+							>
 								<Icon className="size-6" aria-hidden="true" />
 								<span className="mt-3 font-serif text-lg font-semibold">{title}</span>
 								<span className="text-sm">{text}</span>
-								{!to && <span className="mt-2 text-xs font-semibold uppercase">Próximamente</span>}
-							</>
-						);
-						const style = "flex h-full flex-col rounded-lg p-4";
-						return (
-							<li key={title}>
-								{to ? (
-									<Link
-										to={to}
-										className={cn(
-											style,
-											primary
-												? "bg-guinda-700 text-blanco hover:bg-guinda-900"
-												: "bg-superficie-sutil text-texto ring-1 ring-texto/10 hover:ring-guinda-700",
-										)}
-									>
-										{body}
-									</Link>
-								) : (
-									<div aria-disabled="true" className={cn(style, "bg-superficie-sutil text-texto-secundario")}>
-										{body}
-									</div>
-								)}
-							</li>
-						);
-					})}
+							</Link>
+						</li>
+					))}
 				</ul>
 			</Section>
 

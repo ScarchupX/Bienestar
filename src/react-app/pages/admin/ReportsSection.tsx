@@ -60,9 +60,9 @@ export function ReportsSection() {
 			<div className="flex gap-3">
 				<BarChart3 className="mt-1 size-6 shrink-0 text-guinda-700" aria-hidden="true" />
 				<div>
-					<h2 id="reportes-titulo" className="font-serif text-2xl font-bold text-texto">
+					<h1 id="reportes-titulo" className="font-serif text-2xl font-bold text-texto">
 						Reportes
-					</h2>
+					</h1>
 					<p className="mt-1 text-sm text-texto-secundario">Por periodo de hasta un año, sin datos clínicos.</p>
 				</div>
 			</div>

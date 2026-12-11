@@ -56,9 +56,36 @@ automático.
 
 ## Gestión de la DBU
 
-El "Panel Administrativo" (`/admin`) reúne las tarjetas del día, penalidades e inasistencias, farmacia
-(lotes, alertas, kardex y entrega de recetas) y reportes con CSV y versión imprimible. Los avisos de
-cada usuario están en la campana.
+El "Panel Administrativo" (`/admin`) es el inicio del administrador y muestra los indicadores del día.
+Cada función tiene su página en el menú:
+
+| Opción del menú | Ruta |
+|---|---|
+| Usuarios | `/admin/usuarios` |
+| Horarios de Atención | `/admin/horarios` |
+| Correo Simulado | `/admin/correo` |
+| Penalidades (e inasistencias) | `/admin/penalidades` |
+| Farmacia (lotes, alertas, kardex y entrega de recetas) | `/admin/farmacia` |
+| Reportes (CSV y versión imprimible) | `/admin/reportes` |
+
+Los avisos de cada usuario están en la campana.
+
+## Asistente virtual
+
+Botón "Asistente" para el estudiante: responde dudas sobre citas, horarios y reglamento. No tiene acceso
+a datos de ningún usuario, no guarda las conversaciones, rechaza preguntas con correos, DNI, códigos o
+teléfonos y admite 20 preguntas por estudiante al día.
+
+- **En desarrollo y pruebas responde en modo simulado** ("Modo simulado: …") y no necesita cuenta de
+  Cloudflare.
+- **En el sitio publicado usa Workers AI** (`ASSISTANT_ENABLED="true"` en `wrangler.jsonc`), dentro del
+  cupo diario gratuito. Si se agota o el servicio falla, avisa que no está disponible y el resto del
+  sistema sigue funcionando.
+- **Para probar el real en tu equipo** (con `npx wrangler login`; gasta cupo), en PowerShell:
+  `$env:ASSISTANT_REMOTE="true"; npm run dev`. Al terminar: `Remove-Item Env:ASSISTANT_REMOTE`.
+
+Lo que el asistente sabe está en `src/worker/assistant/knowledge.ts`. Si lo cambias, repite las preguntas
+de `specs/005-ui-adjustments/assistant-test-questions.md`.
 
 ## Tareas programadas (Cron Triggers)
 

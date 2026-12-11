@@ -7,8 +7,29 @@ import { Sidebar } from "../../src/react-app/layout/Sidebar";
 const EXPECTED: Record<(typeof ROLES)[number], string[]> = {
 	student: ["Inicio", "Mis Citas", "Horarios Disponibles", "Historial Clínico", "Recetas Médicas", "Mi Perfil"],
 	doctor: ["Inicio", "Agenda de Citas", "Historial Clínico", "Mi Perfil"],
-	admin: ["Inicio", "Panel Administrativo", "Mi Perfil"],
+	admin: [
+		"Panel Administrativo",
+		"Usuarios",
+		"Horarios de Atención",
+		"Correo Simulado",
+		"Penalidades",
+		"Farmacia",
+		"Reportes",
+		"Mi Perfil",
+	],
 };
+
+describe("Sidebar del administrador (feature 005: FR-007)", () => {
+	it("en una página interna solo resalta su opción, no también el panel", () => {
+		render(
+			<MemoryRouter initialEntries={["/admin/usuarios"]}>
+				<Sidebar items={MENU_BY_ROLE.admin} roleLabel={ROLE_LABELS.admin} version="0.1.0" />
+			</MemoryRouter>,
+		);
+		expect(screen.getByRole("link", { name: "Usuarios" })).toHaveAttribute("aria-current", "page");
+		expect(screen.getByRole("link", { name: "Panel Administrativo" })).not.toHaveAttribute("aria-current");
+	});
+});
 
 describe.each(ROLES)("Sidebar del rol %s (FR-011)", (role) => {
 	function renderSidebar() {

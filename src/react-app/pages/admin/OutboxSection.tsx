@@ -80,9 +80,9 @@ export function OutboxSection() {
 			<div className="flex gap-3">
 				<Mail className="mt-1 size-6 shrink-0 text-guinda-700" aria-hidden="true" />
 				<div>
-					<h2 id="correo-simulado-titulo" className="font-serif text-2xl font-bold text-texto">
+					<h1 id="correo-simulado-titulo" className="font-serif text-2xl font-bold text-texto">
 						Bandeja de correo simulada
-					</h2>
+					</h1>
 					<p className="mt-1 text-sm text-texto-secundario">
 						En este entorno los correos no se envían: quedan aquí. Abrir un mensaje con enlace queda registrado.
 					</p>

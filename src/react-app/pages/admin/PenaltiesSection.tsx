@@ -81,9 +81,9 @@ export function PenaltiesSection() {
 			<div className="flex gap-3">
 				<Gavel className="mt-1 size-6 shrink-0 text-guinda-700" aria-hidden="true" />
 				<div>
-					<h2 id="penalidades-titulo" className="font-serif text-2xl font-bold text-texto">
+					<h1 id="penalidades-titulo" className="font-serif text-2xl font-bold text-texto">
 						Control de Penalidades
-					</h2>
+					</h1>
 					<p className="mt-1 text-sm text-texto-secundario">
 						Dos inasistencias injustificadas en un ciclo suspenden las reservas por 30 días.
 					</p>

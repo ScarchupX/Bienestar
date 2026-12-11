@@ -42,7 +42,9 @@ describe("inicio del estudiante (FR-035)", () => {
 		const actions = within(screen.getByRole("region", { name: "Acciones rápidas" }));
 		expect(actions.getByRole("link", { name: /Agendar Nueva Cita/ })).toHaveAttribute("href", "/horarios");
 		expect(actions.getByRole("link", { name: /Historial de Citas/ })).toHaveAttribute("href", "/citas");
-		expect(actions.getAllByText("Próximamente")).toHaveLength(2);
+		expect(actions.getByRole("link", { name: /Historial Clínico/ })).toHaveAttribute("href", "/historial");
+		expect(actions.getByRole("link", { name: /Recetas Vigentes/ })).toHaveAttribute("href", "/recetas");
+		expect(actions.queryByText("Próximamente")).not.toBeInTheDocument();
 
 		const specialties = within(screen.getByRole("region", { name: "Especialidades disponibles" }));
 		expect(await specialties.findByText("Lun–Vie 08:00–18:00")).toBeInTheDocument();

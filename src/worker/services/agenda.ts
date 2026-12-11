@@ -84,9 +84,8 @@ export async function doctorAppointments(db: Db, doctorId: string, condition: SQ
 
 const OCCUPYING: AppointmentStatus[] = ["scheduled", "attended", "no_show"];
 
-export async function getDay(db: Db, doctorId: string, date: string, now: number): Promise<AgendaDay> {
-	const from = limaToUtc(date);
-	const to = limaToUtc(addLimaDays(date, 1));
+/** Horarios del médico entre dos instantes, en orden (2 consultas, sea un día o una semana). */
+async function slotsBetween(db: Db, doctorId: string, from: number, to: number, now: number): Promise<AgendaSlot[]> {
 	const blocks = await db.all<{ startsAt: number; endsAt: number; status: string; closureReason: string | null }>(sql`
 		SELECT b.starts_at AS startsAt, b.ends_at AS endsAt, b.status AS status, x.reason AS closureReason
 		FROM bloque_horario b LEFT JOIN cierre_horario x ON x.id = b.cierre_id
@@ -108,25 +107,30 @@ export async function getDay(db: Db, doctorId: string, date: string, now: number
 	}
 	for (const appointment of appointments) {
 		const slot = slotAt(appointment.startsAt);
-		slot.appointments.push(appointment);
-		if (OCCUPYING.includes(appointment.status)) slot.state = "booked";
+		// La cita vigente va primero (feature 005: FR-012a).
+		if (OCCUPYING.includes(appointment.status)) {
+			slot.appointments.unshift(appointment);
+			slot.state = "booked";
+		} else {
+			slot.appointments.push(appointment);
+		}
 	}
-	return { date, slots: [...slots.values()].sort((a, b) => a.startsAt - b.startsAt) };
+	return [...slots.values()].sort((a, b) => a.startsAt - b.startsAt);
+}
+
+export async function getDay(db: Db, doctorId: string, date: string, now: number): Promise<AgendaDay> {
+	return { date, slots: await slotsBetween(db, doctorId, limaToUtc(date), limaToUtc(addLimaDays(date, 1)), now) };
 }
 
 /** Lunes a sábado de la semana que contiene `date`. */
-export async function getWeek(db: Db, doctorId: string, date: string): Promise<AgendaWeek> {
+export async function getWeek(db: Db, doctorId: string, date: string, now: number): Promise<AgendaWeek> {
 	const weekStart = limaWeekStart(limaToUtc(date, 12 * 60));
-	const rows = await db.all<{ startsAt: number }>(sql`
-		SELECT starts_at AS startsAt FROM cita
-		WHERE medico_id = ${doctorId} AND status IN ('scheduled','attended','no_show')
-			AND starts_at >= ${limaToUtc(weekStart)} AND starts_at < ${limaToUtc(addLimaDays(weekStart, 6))}`);
-	const dates = rows.map((row) => limaDateOf(row.startsAt));
+	const slots = await slotsBetween(db, doctorId, limaToUtc(weekStart), limaToUtc(addLimaDays(weekStart, 6)), now);
 	return {
 		weekStart,
 		days: Array.from({ length: 6 }, (_, index) => {
 			const day = addLimaDays(weekStart, index);
-			return { date: day, appointments: dates.filter((value) => value === day).length };
+			return { date: day, slots: slots.filter((slot) => limaDateOf(slot.startsAt) === day) };
 		}),
 	};
 }

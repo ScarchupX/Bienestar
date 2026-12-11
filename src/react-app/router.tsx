@@ -1,4 +1,5 @@
 /** Rutas de la SPA (FR-005, FR-011, FR-012). Las páginas pendientes se reemplazan en cada historia. */
+import type { ReactNode } from "react";
 import { createBrowserRouter, Navigate, redirect, type LoaderFunctionArgs, type RouteObject } from "react-router";
 import { ApiError } from "./api/client";
 import { queryClient } from "./api/queryClient";
@@ -16,6 +17,12 @@ import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { HistoryPage } from "./pages/HistoryPage";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
+import { OutboxSection } from "./pages/admin/OutboxSection";
+import { PenaltiesSection } from "./pages/admin/PenaltiesSection";
+import { PharmacySection } from "./pages/admin/PharmacySection";
+import { ReportsSection } from "./pages/admin/ReportsSection";
+import { SchedulesSection } from "./pages/admin/SchedulesSection";
+import { UsersSection } from "./pages/admin/UsersSection";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { PatientRecordPage } from "./pages/PatientRecordPage";
 import { CertificatePrintPage } from "./pages/print/CertificatePrintPage";
@@ -57,6 +64,13 @@ async function publicLoader() {
 
 const handle = (value: RouteHandle) => value;
 
+/** Una función administrativa en su propia página (feature 005: FR-009, FR-010). */
+const adminPage = (path: string, crumb: string, section: ReactNode): RouteObject => ({
+	path: `/admin/${path}`,
+	element: <div className="mx-auto max-w-7xl">{section}</div>,
+	handle: handle({ crumb, roles: ["admin"] }),
+});
+
 export const routes: RouteObject[] = [
 	{ path: "/login", element: <LoginPage />, loader: publicLoader },
 	{ path: "/recuperar", element: <ForgotPasswordPage /> },
@@ -76,6 +90,12 @@ export const routes: RouteObject[] = [
 				element: <AdminPanelPage />,
 				handle: handle({ crumb: "Panel Administrativo", roles: ["admin"] }),
 			},
+			adminPage("usuarios", "Usuarios", <UsersSection />),
+			adminPage("horarios", "Horarios de Atención", <SchedulesSection />),
+			adminPage("correo", "Correo Simulado", <OutboxSection />),
+			adminPage("penalidades", "Penalidades", <PenaltiesSection />),
+			adminPage("farmacia", "Farmacia", <PharmacySection />),
+			adminPage("reportes", "Reportes", <ReportsSection />),
 			{
 				path: "/imprimir/reporte/:kind",
 				element: <ReportPrintPage />,

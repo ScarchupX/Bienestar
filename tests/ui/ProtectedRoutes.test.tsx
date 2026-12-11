@@ -21,7 +21,7 @@ function session(role: "student" | "admin" | "doctor") {
 			subtitle: role === "admin" ? "Administradora del sistema" : "Ingeniería de Sistemas",
 			code: role === "admin" ? null : "20260002",
 		},
-		homePath: "/inicio",
+		homePath: role === "admin" ? "/admin" : "/inicio",
 	};
 }
 
@@ -77,12 +77,54 @@ describe("Rutas protegidas (FR-005, FR-012, CHK008)", () => {
 	});
 
 	it("con sesión muestra la estructura común con el usuario y su menú", async () => {
-		mockFetch((url) => (url.endsWith("/auth/session") ? { status: 200, body: session("admin") } : undefined));
+		mockFetch((url) => (url.endsWith("/auth/session") ? { status: 200, body: session("doctor") } : undefined));
 		renderAt("/inicio");
 		expect(await screen.findByRole("heading", { name: /Bienvenido\(a\), Ana/ })).toBeInTheDocument();
 		expect(screen.getByText("Ficticia Ramos, Ana Lucía")).toBeInTheDocument();
 		const nav = screen.getByRole("navigation", { name: "Menú principal" });
-		expect(within(nav).getByRole("link", { name: "Panel Administrativo" })).toBeInTheDocument();
+		expect(within(nav).getByRole("link", { name: "Agenda de Citas" })).toBeInTheDocument();
+	});
+
+	const ADMIN_PAGES = ["usuarios", "horarios", "correo", "penalidades", "farmacia", "reportes"];
+
+	it.each(["student", "doctor"].flatMap((role) => ADMIN_PAGES.map((page) => [role, page] as const)))(
+		"el rol %s no puede ver /admin/%s",
+		async (role, page) => {
+			mockFetch((url) => (url.endsWith("/auth/session") ? { status: 200, body: session(role as "student") } : undefined));
+			renderAt(`/admin/${page}`);
+			expect(await screen.findByText("No tienes permiso para ver esta página")).toBeInTheDocument();
+		},
+	);
+
+	it("el inicio del administrador es su panel", async () => {
+		mockFetch((url) => (url.endsWith("/auth/session") ? { status: 200, body: session("admin") } : undefined));
+		const router = renderAt("/inicio");
+		expect(await screen.findByRole("heading", { name: "Panel de Control Administrativo" })).toBeInTheDocument();
+		expect(router.state.location.pathname).toBe("/admin");
+		const crumbs = within(screen.getByRole("navigation", { name: "Migas de pan" })).getAllByRole("listitem");
+		expect(crumbs.map((item) => item.textContent)).toEqual(["Panel Administrativo"]);
+	});
+
+	it("las migas del administrador empiezan en su panel", async () => {
+		mockFetch((url) => (url.endsWith("/auth/session") ? { status: 200, body: session("admin") } : undefined));
+		renderAt("/admin/usuarios");
+		const crumbs = within(await screen.findByRole("navigation", { name: "Migas de pan" }));
+		expect(crumbs.getByRole("link", { name: "Panel Administrativo" })).toHaveAttribute("href", "/admin");
+		expect(crumbs.getByText("Usuarios")).toHaveAttribute("aria-current", "page");
+		expect(crumbs.queryByText("Inicio")).not.toBeInTheDocument();
+	});
+
+	it("el estudiante tiene el botón del asistente en sus páginas", async () => {
+		mockFetch((url) => (url.endsWith("/auth/session") ? { status: 200, body: session("student") } : undefined));
+		renderAt("/inicio");
+		expect(await screen.findByRole("button", { name: "Asistente" })).toBeInTheDocument();
+	});
+
+	it.each(["doctor", "admin"] as const)("el rol %s no ve el asistente", async (role) => {
+		mockFetch((url) => (url.endsWith("/auth/session") ? { status: 200, body: session(role) } : undefined));
+		renderAt("/perfil");
+		await screen.findByRole("navigation", { name: "Menú principal" });
+		expect(screen.queryByRole("button", { name: "Asistente" })).not.toBeInTheDocument();
 	});
 
 	it("cerrar sesión vacía la caché y vuelve al login", async () => {

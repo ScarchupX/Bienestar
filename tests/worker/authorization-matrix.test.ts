@@ -56,6 +56,8 @@ export const PROTECTED_ROUTES: ProtectedRoute[] = [
 	{ method: "GET", path: `/me/appointments/${SOME_ID}`, allowed: ["student"] },
 	{ method: "GET", path: "/me/appointments", allowed: ["student"] },
 	{ method: "GET", path: "/me/dashboard", allowed: ["student"] },
+	// Feature 005: asistente virtual (solo estudiante).
+	{ method: "POST", path: "/me/assistant", allowed: ["student"], body: { messages: [{ role: "user", content: "Hola" }] } },
 	{
 		method: "POST",
 		path: `/me/appointments/${SOME_ID}/cancel`,
@@ -111,8 +113,8 @@ describe("Reserva sin Origin válido (CSRF)", () => {
 });
 
 describe("Cobertura de la matriz (SC-002)", () => {
-	it("cubre las operaciones de contracts/README.md (24 de la feature 001 y las de la 002)", () => {
-		expect(PROTECTED_ROUTES.length + PUBLIC_ROUTES.length).toBe(42);
+	it("cubre las operaciones de contracts/README.md (24 de la feature 001, las de la 002 y el asistente de la 005)", () => {
+		expect(PROTECTED_ROUTES.length + PUBLIC_ROUTES.length).toBe(43);
 	});
 
 	it.each(PUBLIC_ROUTES)("$method $path es pública", async (route) => {

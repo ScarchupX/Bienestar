@@ -12,8 +12,14 @@ describe("GET /auth/session y POST /auth/logout (FR-006, FR-007)", () => {
 		expect(body.user.id).toBe(user.id);
 		expect(body.user.roleLabel).toBe("Administrador");
 		expect(body.user.subtitle).toBe("Jefe de la DBU");
-		expect(body.homePath).toBe("/inicio");
+		expect(body.homePath).toBe("/admin");
 		expect((await apiFetch("/auth/session")).status).toBe(401);
+	});
+
+	it.each(["student", "doctor"] as const)("el inicio del rol %s sigue siendo /inicio", async (role) => {
+		const cookie = await loginAs(await createTestUser({ role }));
+		const body = await json<{ homePath: string }>(await apiFetch("/auth/session", { cookie }));
+		expect(body.homePath).toBe("/inicio");
 	});
 
 	it("logout → 204, revoca la sesión, borra la cookie y registra LOGOUT; el token ya no sirve", async () => {

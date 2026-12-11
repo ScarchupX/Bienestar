@@ -1,24 +1,18 @@
-/** "Panel de Control Administrativo" (FR-028a, 05-panel-admin-farmacia.png). */
+/** "Panel de Control Administrativo": solo los indicadores (FR-028a; feature 005: FR-008). */
 import { CalendarDays, GraduationCap, PackageOpen, ShieldCheck, Stethoscope } from "lucide-react";
-import { useEffect } from "react";
-import { Link, useLocation } from "react-router";
+import { Link, Navigate, useLocation } from "react-router";
 import { useDashboard } from "../api/dashboard";
 import { KpiCard } from "../components/KpiCard";
-import { OutboxSection } from "./admin/OutboxSection";
-import { PenaltiesSection } from "./admin/PenaltiesSection";
-import { PharmacySection } from "./admin/PharmacySection";
-import { ReportsSection } from "./admin/ReportsSection";
-import { SchedulesSection } from "./admin/SchedulesSection";
-import { UsersSection } from "./admin/UsersSection";
 
-const SECTIONS = [
-	{ id: "usuarios", label: "Gestión de Usuarios, Roles y Permisos" },
-	{ id: "horarios", label: "Gestión de Horarios de Atención" },
-	{ id: "correo-simulado", label: "Bandeja de correo simulada" },
-	{ id: "penalidades", label: "Control de Penalidades" },
-	{ id: "farmacia", label: "Farmacia e Inventario" },
-	{ id: "reportes", label: "Reportes" },
-];
+/** Direcciones de cuando todo era una sola página; ahora cada sección tiene la suya (FR-011). */
+const MOVED: Record<string, string> = {
+	"#usuarios": "/admin/usuarios",
+	"#horarios": "/admin/horarios",
+	"#correo-simulado": "/admin/correo",
+	"#penalidades": "/admin/penalidades",
+	"#farmacia": "/admin/farmacia",
+	"#reportes": "/admin/reportes",
+};
 
 function DashboardCards() {
 	const { data, error } = useDashboard();
@@ -49,7 +43,7 @@ function DashboardCards() {
 				label="Alertas de farmacia"
 				value={data?.pharmacyAlerts ?? "…"}
 				hint={
-					<Link to="?alertas=1#farmacia" className="font-semibold text-guinda-700 underline">
+					<Link to="/admin/farmacia?alertas=1" className="font-semibold text-guinda-700 underline">
 						Ver ítems
 					</Link>
 				}
@@ -59,13 +53,9 @@ function DashboardCards() {
 }
 
 export function AdminPanelPage() {
-	const { hash } = useLocation();
-
-	// Enlace directo a cada sección (#usuarios, #horarios, #penalidades, #farmacia, #reportes).
-	useEffect(() => {
-		if (!hash) return;
-		document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView();
-	}, [hash]);
+	const { hash, search } = useLocation();
+	const moved = MOVED[hash];
+	if (moved) return <Navigate to={{ pathname: moved, search }} replace />;
 
 	return (
 		<div className="mx-auto max-w-7xl space-y-6">
@@ -76,30 +66,10 @@ export function AdminPanelPage() {
 				</p>
 				<h1 className="mt-2 font-serif text-3xl font-bold sm:text-4xl">Panel de Control Administrativo</h1>
 				<p className="mt-2 max-w-3xl text-blanco/90">
-					Gestión integral de usuarios institucionales, roles y permisos de acceso a los servicios de Bienestar.
+					Indicadores de los servicios de Bienestar. Cada función se abre desde el menú.
 				</p>
-				<nav aria-label="Secciones del panel" className="mt-5">
-					<ul className="flex flex-wrap gap-2">
-						{SECTIONS.map((section) => (
-							<li key={section.id}>
-								<a
-									href={`#${section.id}`}
-									className="inline-block rounded-lg bg-blanco/15 px-3 py-1.5 text-sm font-semibold hover:bg-blanco/25"
-								>
-									{section.label}
-								</a>
-							</li>
-						))}
-					</ul>
-				</nav>
 			</header>
 			<DashboardCards />
-			<UsersSection />
-			<SchedulesSection />
-			<OutboxSection />
-			<PenaltiesSection />
-			<PharmacySection />
-			<ReportsSection />
 		</div>
 	);
 }

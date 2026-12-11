@@ -21,10 +21,13 @@ export default defineConfig({
 				plugins: [
 					cloudflareTest(async () => ({
 						wrangler: { configPath: "./wrangler.jsonc" },
+						// Las pruebas no necesitan sesión de Cloudflare ni gastan cupo del asistente.
+						remoteBindings: false,
 						miniflare: {
 							bindings: {
 								APP_ENV: "local",
 								DEMO_MODE: "true",
+								ASSISTANT_ENABLED: "false",
 								TEST_MIGRATIONS: await readD1Migrations("migrations"),
 							},
 						},

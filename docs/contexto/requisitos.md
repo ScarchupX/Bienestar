@@ -50,6 +50,7 @@ Aplicación web que permita: gestionar usuarios y permisos; consultar horarios d
 | **Ampliación IS-388 (propuesta)** | |
 | RF23 | Emitir recetas digitales asociadas a una consulta. |
 | RF24 | Administrar medicamentos (inventario, stock mínimo, vencimiento) de la farmacia universitaria. |
+| RF25 | Ofrecer al estudiante un asistente virtual que responda preguntas sobre el uso del sistema y su reglamento. |
 
 > ⚠️ En la tabla 1.3 del documento de diseño algunos RF aparecen con otra numeración (RF19, RF21–RF24). Usar **siempre** la numeración de esta tabla.
 
@@ -85,6 +86,7 @@ Aplicación web que permita: gestionar usuarios y permisos; consultar horarios d
 | CU-16 | Generar reportes | RF22 | Admin |
 | CU-17 *(nuevo)* | Emitir receta digital | RF23 | Médico |
 | CU-18 *(nuevo)* | Gestionar medicamentos de farmacia | RF24 | Admin |
+| CU-19 *(nuevo)* | Consultar al asistente virtual | RF25 | Estudiante |
 
 ### Resumen de flujos (de las descripciones detalladas del IS-387)
 - **CU-01 Acceder:** correo institucional + contraseña → valida credenciales → identifica rol → redirige al panel del rol. Alternos: credenciales incorrectas ("Correo electrónico o contraseña incorrectos", limpia la contraseña); cuenta suspendida o sin rol (alerta, no ingresa); enlace "¿Olvidaste tu contraseña?".

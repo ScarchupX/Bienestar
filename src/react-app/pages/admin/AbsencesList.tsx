@@ -25,7 +25,7 @@ export function AbsencesList() {
 
 	return (
 		<div>
-			<h3 className="font-serif text-xl font-bold text-texto">Inasistencias por resolver</h3>
+			<h2 className="font-serif text-xl font-bold text-texto">Inasistencias por resolver</h2>
 			<p className="mt-1 text-sm text-texto-secundario">
 				Las marcadas por el sistema no cuentan hasta que las confirmes. Una falta justificada nunca sanciona.
 			</p>

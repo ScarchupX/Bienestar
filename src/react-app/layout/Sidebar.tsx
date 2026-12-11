@@ -87,6 +87,7 @@ export function Sidebar({ items, roleLabel, userCode, version, open = false, onC
 								<li key={item.path}>
 									<NavLink
 										to={item.path}
+										end={item.path === "/admin"}
 										onClick={onClose}
 										className={({ isActive }) =>
 											cn(

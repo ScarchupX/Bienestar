@@ -1,0 +1,40 @@
+openapi: 3.1.0
+info:
+  title: Agenda semanal del médico
+  version: 2.0.0
+servers:
+  - url: /api/v1
+paths:
+  /doctor/agenda/week:
+    get:
+      summary: Semana de lunes a sábado con sus horarios y citas (CU-09; FR-012, FR-013)
+      description: >
+        Reemplaza la respuesta con conteos de la feature 003. Solo las citas del médico de la sesión;
+        los campos de cada cita y sus acciones son los de la vista diaria.
+      parameters:
+        - { name: date, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: Semana que contiene la fecha
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [weekStart, days]
+                properties:
+                  weekStart: { type: string, format: date }
+                  days:
+                    type: array
+                    minItems: 6
+                    maxItems: 6
+                    items:
+                      type: object
+                      required: [date, slots]
+                      properties:
+                        date: { type: string, format: date }
+                        slots:
+                          type: array
+                          description: AgendaSlot de la feature 003 (startsAt, endsAt, state, closureReason, appointments).
+                          items: { type: object }
+        "401": { description: UNAUTHENTICATED }
+        "403": { description: El rol no es médico }

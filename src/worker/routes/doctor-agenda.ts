@@ -25,9 +25,10 @@ export const doctorAgendaRoutes = new Hono<AppEnv>()
 		const now = Date.now();
 		return c.json(await getDay(getDb(c.env), c.get("auth").user.id, c.req.valid("query").date ?? limaDateOf(now), now));
 	})
-	.get("/doctor/agenda/week", requireSession, doctor, validate("query", agendaQuery), async (c) =>
-		c.json(await getWeek(getDb(c.env), c.get("auth").user.id, c.req.valid("query").date ?? limaDateOf(Date.now()))),
-	)
+	.get("/doctor/agenda/week", requireSession, doctor, validate("query", agendaQuery), async (c) => {
+		const now = Date.now();
+		return c.json(await getWeek(getDb(c.env), c.get("auth").user.id, c.req.valid("query").date ?? limaDateOf(now), now));
+	})
 	.get("/doctor/waiting", requireSession, doctor, async (c) =>
 		c.json(await listWaiting(getDb(c.env), c.get("auth").user.id, Date.now())),
 	);

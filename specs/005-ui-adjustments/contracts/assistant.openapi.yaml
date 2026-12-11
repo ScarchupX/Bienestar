@@ -1,0 +1,54 @@
+openapi: 3.1.0
+info:
+  title: Asistente virtual
+  version: 1.0.0
+servers:
+  - url: /api/v1
+paths:
+  /me/assistant:
+    post:
+      summary: Envía una pregunta al asistente (CU-19; FR-017 a FR-024)
+      description: Solo estudiantes con sesión. No guarda el texto.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [messages]
+              properties:
+                messages:
+                  type: array
+                  minItems: 1
+                  maxItems: 6
+                  description: Conversación abierta; el último mensaje es la pregunta nueva.
+                  items:
+                    type: object
+                    required: [role, content]
+                    properties:
+                      role: { type: string, enum: [user, assistant] }
+                      content:
+                        type: string
+                        minLength: 1
+                        maxLength: 2000
+                        description: Los mensajes de rol user admiten como máximo 300 caracteres.
+      responses:
+        "200":
+          description: Respuesta del asistente
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [answer, remaining, simulated]
+                properties:
+                  answer: { type: string }
+                  remaining: { type: integer, minimum: 0, maximum: 19 }
+                  simulated: { type: boolean }
+        "400":
+          description: VALIDATION_ERROR o ASSISTANT_PERSONAL_DATA ("Borra los datos personales (correo, DNI, código o teléfono) y vuelve a preguntar.")
+        "401": { description: UNAUTHENTICATED }
+        "403": { description: El rol no es estudiante }
+        "429":
+          description: ASSISTANT_LIMIT ("Llegaste a las 20 preguntas de hoy. Podrás preguntar de nuevo mañana.")
+        "503":
+          description: ASSISTANT_UNAVAILABLE ("El asistente no está disponible por el momento."). No descuenta la pregunta.
