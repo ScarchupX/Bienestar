@@ -35,16 +35,22 @@
 	// Correo real (research R6): exige plan Workers Paid y un dominio verificado en Email Service. Para
 	// activarlo, descomentar el binding y definir EMAIL_ENABLED="true" y EMAIL_FROM en "vars".
 	// "send_email": [{ "name": "EMAIL" }],
+	// Asistente virtual con Workers AI, dentro del cupo diario gratuito (feature 005, research R1 y R2).
+	// `npm run dev` y las pruebas no lo usan: responde el adaptador simulado.
+	"ai": { "binding": "AI", "remote": true },
 	// Instancia pública del curso = entorno de demostración (FR-008, research R15).
 	"vars": {
 		"APP_ENV": "demo",
-		"DEMO_MODE": "true"
+		"DEMO_MODE": "true",
+		"ASSISTANT_ENABLED": "true"
 	},
 	"env": {
 		"production": {
+			"ai": { "binding": "AI", "remote": true },
 			"vars": {
 				"APP_ENV": "production",
-				"DEMO_MODE": "false"
+				"DEMO_MODE": "false",
+				"ASSISTANT_ENABLED": "true"
 			},
 			"d1_databases": [
 				{

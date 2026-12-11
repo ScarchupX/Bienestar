@@ -13,6 +13,7 @@ import { adminScheduleRoutes } from "./routes/admin-schedules";
 import { adminUserRoutes } from "./routes/admin-users";
 import { authRoutes } from "./routes/auth";
 import { meAppointmentRoutes } from "./routes/me-appointments";
+import { meAssistantRoutes } from "./routes/me-assistant";
 import { availabilityRoutes } from "./routes/availability";
 import { demoRoutes } from "./routes/demo";
 import { doctorAgendaRoutes } from "./routes/doctor-agenda";
@@ -87,6 +88,7 @@ export function createApp() {
 	app.route("/", adminScheduleRoutes);
 	app.route("/", availabilityRoutes);
 	app.route("/", meAppointmentRoutes);
+	app.route("/", meAssistantRoutes);
 	app.route("/", meNotificationRoutes);
 	app.route("/", meRoutes);
 	app.route("/", doctorAgendaRoutes);

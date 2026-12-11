@@ -909,4 +909,20 @@ export const movimientoInventario = sqliteTable(
 	],
 );
 
+/** Preguntas al asistente por estudiante y día de Lima. No guarda texto (feature 005, FR-021). */
+export const usoAsistente = sqliteTable(
+	"uso_asistente",
+	{
+		usuarioId: text("usuario_id")
+			.notNull()
+			.references(() => usuario.id),
+		day: text("day").notNull(),
+		questions: integer("questions").notNull(),
+	},
+	(t) => [
+		primaryKey({ columns: [t.usuarioId, t.day] }),
+		check("uso_asistente_questions_check", sql`${t.questions} BETWEEN 0 AND 20`),
+	],
+);
+
 export type UsuarioRow = typeof usuario.$inferSelect;

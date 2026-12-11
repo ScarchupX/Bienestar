@@ -57,6 +57,13 @@
       "when": 1796768730137,
       "tag": "0008_dbu_notification_triggers",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1796952625461,
+      "tag": "0009_lonely_sunfire",
+      "breakpoints": true
     }
   ]
 }

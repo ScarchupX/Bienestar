@@ -74,6 +74,12 @@ export const ERRORS = {
 	PRESCRIPTION_DISPENSED: { status: 409, message: "La receta tiene entregas y no se puede anular." },
 	DISPENSE_EXCEEDS_PENDING: { status: 409, message: "La cantidad supera lo pendiente de entrega." },
 	INSUFFICIENT_STOCK: { status: 409, message: "No hay stock suficiente." },
+	ASSISTANT_PERSONAL_DATA: {
+		status: 400,
+		message: "Borra los datos personales (correo, DNI, código o teléfono) y vuelve a preguntar.",
+	},
+	ASSISTANT_LIMIT: { status: 429, message: "Llegaste a las 20 preguntas de hoy. Podrás preguntar de nuevo mañana." },
+	ASSISTANT_UNAVAILABLE: { status: 503, message: "El asistente no está disponible por el momento." },
 	INTERNAL_ERROR: { status: 500, message: "Ocurrió un error inesperado. Intenta nuevamente." },
 } as const satisfies Record<string, { status: number; message: string }>;
 

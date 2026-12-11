@@ -114,6 +114,19 @@ describe("Rutas protegidas (FR-005, FR-012, CHK008)", () => {
 		expect(crumbs.queryByText("Inicio")).not.toBeInTheDocument();
 	});
 
+	it("el estudiante tiene el botón del asistente en sus páginas", async () => {
+		mockFetch((url) => (url.endsWith("/auth/session") ? { status: 200, body: session("student") } : undefined));
+		renderAt("/inicio");
+		expect(await screen.findByRole("button", { name: "Asistente" })).toBeInTheDocument();
+	});
+
+	it.each(["doctor", "admin"] as const)("el rol %s no ve el asistente", async (role) => {
+		mockFetch((url) => (url.endsWith("/auth/session") ? { status: 200, body: session(role) } : undefined));
+		renderAt("/perfil");
+		await screen.findByRole("navigation", { name: "Menú principal" });
+		expect(screen.queryByRole("button", { name: "Asistente" })).not.toBeInTheDocument();
+	});
+
 	it("cerrar sesión vacía la caché y vuelve al login", async () => {
 		let loggedOut = false;
 		mockFetch((url) => {

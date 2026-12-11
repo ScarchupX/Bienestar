@@ -1,5 +1,6 @@
 /** Tipos de bindings y validación de la configuración de entornos (FR-008, research R15). */
 import type { Role } from "@shared/roles";
+import type { AiBinding } from "./assistant/workers-ai-assistant";
 import type { EmailBinding } from "./email/cloudflare-email-sender";
 
 export interface Bindings {
@@ -10,6 +11,9 @@ export interface Bindings {
 	EMAIL_ENABLED?: string;
 	EMAIL_FROM?: string;
 	EMAIL?: EmailBinding;
+	/** Asistente virtual (feature 005): sin `"true"` responde el adaptador simulado. */
+	ASSISTANT_ENABLED?: string;
+	AI?: AiBinding;
 }
 
 export type AppEnvName = "local" | "demo" | "production";

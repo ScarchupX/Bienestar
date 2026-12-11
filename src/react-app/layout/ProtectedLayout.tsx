@@ -3,6 +3,7 @@ import { MENU_BY_ROLE, type Role } from "@shared/roles";
 import type { ReactNode } from "react";
 import { Outlet, useMatches } from "react-router";
 import { useLogout, useSession, type SessionUser } from "../api/session";
+import { AssistantWidget } from "../components/AssistantWidget";
 import { ForbiddenPage } from "../pages/ForbiddenPage";
 import { AppShell } from "./AppShell";
 import type { Crumb } from "./Breadcrumbs";
@@ -44,6 +45,13 @@ export function ProtectedLayout({ children }: { children?: ReactNode }) {
 			loggingOut={logout.isPending}
 		>
 			{allowed ? (children ?? <Outlet />) : <ForbiddenPage />}
+			{user.role === "student" && (
+				<>
+					{/* Espacio para que el botón flotante no tape el final de la página (FR-016). */}
+					<div className="h-16 print:hidden" aria-hidden="true" />
+					<AssistantWidget key={user.id} />
+				</>
+			)}
 		</AppShell>
 	);
 }
