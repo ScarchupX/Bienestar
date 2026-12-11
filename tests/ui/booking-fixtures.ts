@@ -1,7 +1,35 @@
 /** Respuestas simuladas de la reserva. Datos ficticios. */
 import type { Availability, SpecialtyWithDoctors } from "@shared/appointments";
 import { addLimaDays, limaToUtc, limaWeekStart, utcToLimaParts } from "@shared/datetime";
+import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { mockFetch, type FetchHandler } from "./utils";
+
+export const next = () => userEvent.click(screen.getByRole("button", { name: "Continuar" }));
+export const back = () => userEvent.click(screen.getByRole("button", { name: "Atrás" }));
+
+/** Paso 1: elige especialidad y médico. */
+export async function chooseDoctor(specialtyId = "esp-medicina", doctorId = "m1") {
+	await screen.findByRole("option", { name: "Medicina General" });
+	await userEvent.selectOptions(screen.getByLabelText("Especialidad Médica"), specialtyId);
+	await userEvent.selectOptions(screen.getByLabelText("Médico Responsable"), doctorId);
+}
+
+export async function toSchedule() {
+	await chooseDoctor();
+	await next();
+}
+
+export async function pickSlot() {
+	await userEvent.click(await screen.findByRole("button", { name: /08:00 - 08:30.*Disponible/ }));
+}
+
+/** Pasos 1 y 2 completos: deja la página en el paso 3. */
+export async function toSummary() {
+	await toSchedule();
+	await pickSlot();
+	await next();
+}
 
 /** La semana que la página muestra al abrir. */
 export function weekStartShown(): string {
