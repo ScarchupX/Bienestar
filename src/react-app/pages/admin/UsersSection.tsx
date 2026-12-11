@@ -129,9 +129,9 @@ export function UsersSection() {
 				<div className="flex gap-3">
 					<UserRoundCog className="mt-1 size-6 shrink-0 text-guinda-700" aria-hidden="true" />
 					<div>
-						<h2 id="usuarios-titulo" className="font-serif text-2xl font-bold text-texto">
+						<h1 id="usuarios-titulo" className="font-serif text-2xl font-bold text-texto">
 							Gestión de Usuarios, Roles y Permisos Institucionales
-						</h2>
+						</h1>
 						<p className="mt-1 text-sm text-texto-secundario">
 							Control centralizado del directorio universitario habilitado para los servicios de Bienestar.
 						</p>

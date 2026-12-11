@@ -62,9 +62,9 @@ export function SchedulesSection() {
 			<div className="flex gap-3">
 				<CalendarCog className="mt-1 size-6 shrink-0 text-guinda-700" aria-hidden="true" />
 				<div>
-					<h2 id="horarios-titulo" className="font-serif text-2xl font-bold text-texto">
+					<h1 id="horarios-titulo" className="font-serif text-2xl font-bold text-texto">
 						Gestión de Horarios de Atención
-					</h2>
+					</h1>
 					<p className="mt-1 text-sm text-texto-secundario">
 						Define los días y turnos de cada médico. El sistema publica bloques de 30 minutos de las próximas 4 semanas.
 					</p>
@@ -104,7 +104,7 @@ export function SchedulesSection() {
 						</p>
 					)}
 					<div>
-						<h3 className="font-serif text-lg font-semibold text-texto">Programaciones vigentes</h3>
+						<h2 className="font-serif text-lg font-semibold text-texto">Programaciones vigentes</h2>
 						{schedules.data?.items.length === 0 && <p className="mt-1 text-sm text-texto-secundario">Sin programaciones.</p>}
 						<ul className="mt-2 space-y-2">
 							{schedules.data?.items.map((schedule) => (

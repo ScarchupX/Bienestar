@@ -25,11 +25,13 @@ export function ProtectedLayout({ children }: { children?: ReactNode }) {
 	const { user } = data;
 
 	const handles = matches.map((match) => match.handle as RouteHandle | undefined);
-	const crumbs: Crumb[] = [{ label: "Inicio", to: "/inicio" }];
+	const home: Crumb =
+		user.role === "admin" ? { label: "Panel Administrativo", to: "/admin" } : { label: "Inicio", to: "/inicio" };
+	const crumbs: Crumb[] = [home];
 	for (const handle of handles) {
-		if (handle?.crumb && handle.crumb !== "Inicio") crumbs.push({ label: handle.crumb });
+		if (handle?.crumb && handle.crumb !== "Inicio" && handle.crumb !== home.label) crumbs.push({ label: handle.crumb });
 	}
-	if (crumbs.length === 1) crumbs[0] = { label: "Inicio" };
+	if (crumbs.length === 1) crumbs[0] = { label: home.label };
 	const allowed = handles.every((handle) => !handle?.roles || handle.roles.includes(user.role));
 
 	return (

@@ -25,7 +25,7 @@ export function AgendaWeek({ doctorId, renderActions }: { doctorId: string; rend
 	return (
 		<div>
 			<div className="flex flex-wrap items-center justify-between gap-2">
-				<h3 className="font-serif text-lg font-semibold text-texto">Semana del {formatDate(limaToUtc(weekStart))}</h3>
+				<h2 className="font-serif text-lg font-semibold text-texto">Semana del {formatDate(limaToUtc(weekStart))}</h2>
 				<div className="flex gap-2">
 					<Button variant="secondary" className="px-3 py-1.5 text-sm" icon={<ChevronLeft className="size-4" aria-hidden="true" />} onClick={() => setWeekStart(addLimaDays(weekStart, -7))}>
 						Semana anterior
@@ -46,9 +46,9 @@ export function AgendaWeek({ doctorId, renderActions }: { doctorId: string; rend
 				<div className="mt-3 grid gap-3 md:grid-cols-3 xl:grid-cols-6">
 					{days.map((day, index) => (
 						<section key={day.date} aria-label={`${WEEKDAY_LABELS[index]} ${formatDate(limaToUtc(day.date))}`} className="rounded-lg bg-superficie-sutil p-2">
-							<h4 className="font-sans text-sm font-semibold text-texto">
+							<h3 className="font-sans text-sm font-semibold text-texto">
 								{WEEKDAY_LABELS[index]} {formatDate(limaToUtc(day.date)).slice(0, 5)}
-							</h4>
+							</h3>
 							{day.blocks.length === 0 && <p className="mt-1 text-xs text-texto-secundario">Sin atención</p>}
 							<ul className="mt-1 space-y-1">
 								{day.blocks.map((block) => (

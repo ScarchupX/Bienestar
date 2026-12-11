@@ -1,7 +1,7 @@
 /** Página de inicio de cada rol: bienvenida y accesos directos a su menú (FR-015). */
 import { MENU_BY_ROLE } from "@shared/roles";
 import { ArrowRight } from "lucide-react";
-import { Link } from "react-router";
+import { Link, Navigate } from "react-router";
 import { useSession } from "../api/session";
 import { MENU_ICONS } from "../layout/menuIcons";
 import { StudentHome } from "./StudentHome";
@@ -11,6 +11,8 @@ export function HomePage() {
 	if (!data) return null;
 	const { user } = data;
 	if (user.role === "student") return <StudentHome firstName={user.firstNames} />;
+	// El inicio del administrador es su panel (feature 005: FR-007a).
+	if (user.role === "admin") return <Navigate to="/admin" replace />;
 	const shortcuts = MENU_BY_ROLE[user.role].filter((item) => item.available && item.path !== "/inicio");
 	const upcoming = MENU_BY_ROLE[user.role].filter((item) => !item.available);
 

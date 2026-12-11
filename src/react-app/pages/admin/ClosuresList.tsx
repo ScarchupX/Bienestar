@@ -12,7 +12,7 @@ export function ClosuresList() {
 
 	return (
 		<div>
-			<h3 className="font-serif text-lg font-semibold text-texto">Cierres vigentes</h3>
+			<h2 className="font-serif text-lg font-semibold text-texto">Cierres vigentes</h2>
 			{items.length === 0 && <p className="mt-1 text-sm text-texto-secundario">No hay cierres.</p>}
 			<ul className="mt-2 space-y-2">
 				{items.map((closure) => {

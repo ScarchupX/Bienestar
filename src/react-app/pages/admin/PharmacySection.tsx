@@ -97,9 +97,9 @@ export function PharmacySection() {
 				<div className="flex gap-3">
 					<Pill className="mt-1 size-6 shrink-0 text-guinda-700" aria-hidden="true" />
 					<div>
-						<h2 id="farmacia-titulo" className="font-serif text-2xl font-bold text-texto">
+						<h1 id="farmacia-titulo" className="font-serif text-2xl font-bold text-texto">
 							Farmacia e Inventario
-						</h2>
+						</h1>
 						<p className="mt-1 text-sm text-texto-secundario">Existencias por lote, alertas de stock y vencimiento, y kardex.</p>
 					</div>
 				</div>

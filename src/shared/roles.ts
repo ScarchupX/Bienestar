@@ -17,6 +17,11 @@ export type MenuIcon =
 	| "prescriptions"
 	| "agenda"
 	| "admin-panel"
+	| "users"
+	| "mail"
+	| "penalties"
+	| "pharmacy"
+	| "reports"
 	| "profile";
 
 export interface MenuItem {
@@ -52,18 +57,22 @@ export const MENU_BY_ROLE: Record<Role, MenuItem[]> = {
 		CLINICAL_HISTORY,
 		PROFILE,
 	],
+	// El panel es el inicio del administrador: no lleva "Inicio" (feature 005: FR-007, FR-007a).
 	admin: [
-		HOME,
 		{ label: "Panel Administrativo", path: "/admin", icon: "admin-panel", available: true },
+		{ label: "Usuarios", path: "/admin/usuarios", icon: "users", available: true },
+		{ label: "Horarios de Atención", path: "/admin/horarios", icon: "schedules", available: true },
+		{ label: "Correo Simulado", path: "/admin/correo", icon: "mail", available: true },
+		{ label: "Penalidades", path: "/admin/penalidades", icon: "penalties", available: true },
+		{ label: "Farmacia", path: "/admin/farmacia", icon: "pharmacy", available: true },
+		{ label: "Reportes", path: "/admin/reportes", icon: "reports", available: true },
 		PROFILE,
 	],
 };
 
-/** Página de inicio: la misma ruta para todos; su contenido depende del rol (FR-005, FR-015). */
-export const HOME_PATH = "/inicio";
-
-export function homePathFor(_role: Role): string {
-	return HOME_PATH;
+/** Página de inicio de cada rol (FR-005, FR-015; feature 005: FR-007a). */
+export function homePathFor(role: Role): string {
+	return role === "admin" ? "/admin" : "/inicio";
 }
 
 /** ¿Puede el rol ver la ruta interna `path`? Se usa para volver a la página solicitada (FR-005). */
