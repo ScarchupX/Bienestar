@@ -111,9 +111,10 @@ export interface AgendaDay {
 	slots: AgendaSlot[];
 }
 
+/** Lunes a sábado, cada día con sus horarios (feature 005: FR-012). */
 export interface AgendaWeek {
 	weekStart: string;
-	days: { date: string; appointments: number }[];
+	days: AgendaDay[];
 }
 
 export interface Medication {

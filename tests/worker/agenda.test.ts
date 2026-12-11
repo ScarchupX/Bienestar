@@ -8,7 +8,7 @@ import { getDay, getWeek, listWaiting } from "../../src/worker/services/agenda";
 import { appointmentAt, createSessionDoctor, insertConsultation } from "./clinical-helpers";
 import { insertAbsence } from "./dbu-helpers";
 import { apiFetch, json } from "./helpers";
-import { createStudent, DAY, insertBlock } from "./schedule-helpers";
+import { createStudent, DAY, insertAppointment, insertBlock } from "./schedule-helpers";
 
 // Martes 10 de marzo de 2026, 10:00 en Lima.
 const NOW = limaToUtc("2026-03-10", 600);
@@ -41,14 +41,35 @@ describe("agenda del día y de la semana", () => {
 		expect(day.slots[2]!.appointments[0]!.reason).toBeNull();
 	});
 
-	it("cuenta de lunes a sábado, también en semanas pasadas", async () => {
+	it("la semana trae de lunes a sábado los mismos horarios que cada día, también en semanas pasadas", async () => {
 		const doctor = await createSessionDoctor();
-		await appointmentAt(doctor, (await createStudent()).id, at(540, "2026-03-09"));
+		const other = await createSessionDoctor();
+		await appointmentAt(doctor, (await createStudent()).id, at(540, "2026-03-09"), { reason: "Control" });
+		await insertBlock(doctor, at(600, "2026-03-12"));
 		await appointmentAt(doctor, (await createStudent()).id, at(540, "2026-03-14"));
-		await appointmentAt(doctor, (await createStudent()).id, at(570, "2026-03-14"), { status: "cancelled" });
-		const week: AgendaWeek = await getWeek(getDb(env), doctor.id, "2026-03-11");
+		await appointmentAt(other, (await createStudent()).id, at(540, "2026-03-10"));
+		const week: AgendaWeek = await getWeek(getDb(env), doctor.id, "2026-03-11", NOW);
 		expect(week.weekStart).toBe("2026-03-09");
-		expect(week.days.map((day) => day.appointments)).toEqual([1, 0, 0, 0, 0, 1]);
+		expect(week.days.map((day) => day.date)).toEqual([
+			"2026-03-09",
+			"2026-03-10",
+			"2026-03-11",
+			"2026-03-12",
+			"2026-03-13",
+			"2026-03-14",
+		]);
+		expect(week.days.map((day) => day.slots.length)).toEqual([1, 0, 0, 1, 0, 1]);
+		for (const day of week.days) expect(day).toEqual(await getDay(getDb(env), doctor.id, day.date, NOW));
+	});
+
+	it("en un horario con una cita cancelada y otra vigente, la vigente va primero", async () => {
+		const doctor = await createSessionDoctor();
+		const blockId = await insertBlock(doctor, at(540));
+		const cancelled = await insertAppointment((await createStudent()).id, blockId, { status: "cancelled" });
+		const active = await insertAppointment((await createStudent()).id, blockId);
+		const week = await getWeek(getDb(env), doctor.id, "2026-03-10", NOW);
+		expect(week.days[1]!.slots[0]!.appointments.map((item) => item.id)).toEqual([active, cancelled]);
+		expect(week.days[1]!.slots[0]!.state).toBe("booked");
 	});
 
 	it("lista la espera por hora de cita y señala las atrasadas", async () => {
