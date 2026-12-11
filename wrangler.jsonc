@@ -27,8 +27,7 @@
 		{
 			"binding": "DB",
 			"database_name": "bienestar-unsch-db",
-			// Provisional: se reemplaza por el id real en el primer despliegue (PROMPTS.md, Fase 3.1).
-			"database_id": "00000000-0000-0000-0000-000000000000",
+			"database_id": "54c2d1b2-20eb-4614-8c49-ae22ccd3171a",
 			"migrations_dir": "migrations"
 		}
 	],
