@@ -17,13 +17,13 @@ import {
 	insertAppointment,
 	insertBlock,
 	row,
-	slotAt,
 	type TestDoctor,
 } from "./schedule-helpers";
 
 let admin: Awaited<ReturnType<typeof createAdmin>>;
 let offset = 3;
-const nextStart = () => slotAt((offset += 1) * DAY);
+// A las 10:00 de Lima: con la hora actual, "30 minutos después" podía caer al día siguiente.
+const nextStart = () => (Math.floor(Date.now() / DAY) + (offset += 1)) * DAY + 15 * 60 * 60_000;
 
 beforeAll(async () => {
 	admin = await createAdmin();
