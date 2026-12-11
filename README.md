@@ -1,5 +1,10 @@
 # Bienestar UNSCH — Gestión de citas de Bienestar Universitario
 
+[![Deploy](https://github.com/ScarchupX/Bienestar/actions/workflows/deploy.yml/badge.svg)](https://github.com/ScarchupX/Bienestar/actions/workflows/deploy.yml)
+
+**Sitio publicado:** https://bienestar-unsch.cafe-luna-lima.workers.dev (instancia de demostración:
+cualquiera puede entrar con los "Accesos de Prueba"; no escribas datos reales).
+
 Aplicación web (SPA React + API Hono) en un único Cloudflare Worker con base de datos D1.
 Todos los datos incluidos son ficticios.
 
@@ -49,10 +54,24 @@ historiales ficticios: `estudiante1.demo` tiene tres atenciones, con una receta 
 
 El catálogo de medicamentos de producción empieza vacío: se carga desde "Farmacia e Inventario".
 
-## Integración continua
+## Integración y despliegue continuos
 
-Cada Pull Request ejecuta `npm ci` y `npm run check` (`.github/workflows/ci.yml`). No hay despliegue
-automático.
+- Cada Pull Request ejecuta `npm ci`, `npm run check` y `npm run build` (`.github/workflows/ci.yml`).
+- Cada unión en `main` repite esas comprobaciones, aplica las migraciones de D1, publica el Worker y
+  prueba el sitio (`.github/workflows/deploy.yml`).
+
+**Secretos del repositorio** (GitHub → Settings → Secrets and variables → Actions):
+
+- `CLOUDFLARE_ACCOUNT_ID`: lo muestra `npx wrangler whoami`.
+- `CLOUDFLARE_API_TOKEN`: en Cloudflare → My Profile → API Tokens → Create Token, plantilla "Edit
+  Cloudflare Workers", y añadir el permiso **Account → D1 → Edit**. Guárdalo con
+  `gh secret set CLOUDFLARE_API_TOKEN`, que lo pide sin mostrarlo. Nunca va en el repositorio.
+
+**Comprobar el sitio publicado** (PowerShell):
+`$env:SMOKE_URL="https://bienestar-unsch.cafe-luna-lima.workers.dev"; npm run smoke`
+
+**Datos de demostración del sitio:** se cargaron el 10/12/2026 y sus fechas no avanzan solas (los
+horarios nuevos sí se publican cada noche).
 
 ## Gestión de la DBU
 
